@@ -1,0 +1,3105 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NIGHTFOLK</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #050507;
+      --surface: #0b0b0e;
+      --surface-hover: #121217;
+      --border: #1e1e24;
+      --border-strong: #363640;
+      --text: #f4f4f6;
+      --text-muted: #8a8a96;
+      --accent: #ffffff;
+      --accent-dim: rgba(255, 255, 255, 0.1);
+      --danger: #ef4444;
+      --font-sans: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    ::selection {
+      background: rgba(255, 255, 255, 0.24);
+      color: #ffffff;
+    }
+
+    ::-moz-selection {
+      background: rgba(255, 255, 255, 0.24);
+      color: #ffffff;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      /* ~125% visual scale on 1600x900 (20px base vs 16px) */
+      font-size: clamp(16px, 1.25vw, 20px);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      line-height: 1.5;
+      overflow-x: hidden;
+      position: relative;
+      background-color: var(--bg);
+    }
+
+    body.admin-mode {
+      padding-bottom: 84px;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    /* UI Materialization Transitions (excludes .hero so black hole stays visible) */
+    header,
+    section:not(.hero),
+    footer {
+      position: relative;
+      z-index: 2;
+      transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1), transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    body.intro-hidden header,
+    body.intro-hidden section:not(.hero),
+    body.intro-hidden footer {
+      opacity: 0;
+      transform: translateY(14px) scale(0.99);
+      pointer-events: none;
+    }
+
+    /* While actively holding to implode, drive opacity immediately without sluggish lag */
+    body.imploding-ui header,
+    body.imploding-ui section:not(.hero),
+    body.imploding-ui footer,
+    body.imploding-ui .wb-char,
+    body.imploding-ui .wb-word,
+    body.imploding-ui .hero-rule {
+      transition: none;
+    }
+
+    /* Global Mouse-Reactive & Unclipped Big-Bang Starfield Canvas */
+    #bg-stars {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    main {
+      position: relative;
+      z-index: 2;
+    }
+
+    .container {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 0 32px;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    /* --- TOP HUD BAR --- */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(5, 5, 7, 0.82);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .scroll-progress {
+      position: absolute;
+      bottom: -1px;
+      left: 0;
+      height: 1px;
+      width: 0%;
+      background: var(--accent);
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.75);
+      transition: width 0.05s linear;
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 3.6rem;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      font-size: 0.96rem;
+    }
+
+    .brand-tag {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--accent);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      background: var(--accent-dim);
+      padding: 2px 8px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+
+    /* --- BLACK HOLE ANOMALY & BIG BANG STAGE --- */
+    .hero {
+      position: relative;
+      height: clamp(480px, 74vh, 740px);
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+      cursor: default;
+      user-select: none;
+      transition: border-color 0.9s ease;
+    }
+
+    body.intro-hidden .hero {
+      border-bottom-color: transparent;
+    }
+
+    body.imploding-ui .hero {
+      transition: none;
+    }
+
+    #anomaly-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      touch-action: pan-y;
+    }
+
+    /* Right-side Hero Typography */
+    .hero-overlay {
+      position: relative;
+      z-index: 3;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      pointer-events: none;
+    }
+
+    .hero-copy {
+      width: min(100%, 48%);
+      padding-left: 1.5rem;
+      pointer-events: auto;
+      user-select: text;
+    }
+
+    .hero-title {
+      font-size: clamp(1.75rem, 2.85vw, 2.55rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.1;
+      color: var(--text);
+      margin-bottom: 0.95rem;
+      text-shadow: 0 4px 24px rgba(0, 0, 0, 0.85);
+    }
+
+    .hero-subtitle {
+      font-size: clamp(0.88rem, 1.02vw, 1rem);
+      line-height: 1.6;
+      color: var(--text-muted);
+      max-width: 44ch;
+      text-shadow: 0 2px 16px rgba(0, 0, 0, 0.9);
+    }
+
+    .hero-rule {
+      width: 2.1rem;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.28);
+      margin-top: 1.35rem;
+      transform-origin: left center;
+      opacity: 0;
+      transform: scaleX(0);
+      transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .hero-rule.visible {
+      opacity: 1;
+      transform: scaleX(1);
+    }
+
+    .wb-word-group {
+      display: inline-block;
+      white-space: nowrap;
+    }
+
+    /* Letter-by-letter & word-by-word Big Bang materialization */
+    .wb-char,
+    .wb-word {
+      display: inline-block;
+      opacity: 0;
+      filter: blur(5px);
+      transform: translateY(7px);
+      transition:
+        opacity 0.38s cubic-bezier(0.16, 1, 0.3, 1),
+        filter 0.44s cubic-bezier(0.16, 1, 0.3, 1),
+        transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .wb-char.in,
+    .wb-word.in {
+      opacity: 1;
+      filter: blur(0px);
+      transform: translateY(0);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 0.7rem 1.15rem;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      background: rgba(11, 11, 14, 0.88);
+      backdrop-filter: blur(8px);
+      color: var(--text);
+      cursor: pointer;
+      white-space: nowrap;
+      transition:
+        transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 0.2s ease,
+        border-color 0.2s ease,
+        color 0.2s ease,
+        box-shadow 0.2s ease;
+    }
+
+    .btn svg {
+      width: 0.92rem;
+      height: 0.92rem;
+      flex-shrink: 0;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .btn .btn-label {
+      display: inline-block;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+
+    .btn .btn-label.swapping {
+      opacity: 0;
+      transform: translateY(-3px);
+    }
+
+    .btn:hover {
+      border-color: var(--text);
+      background: var(--surface-hover);
+      transform: translateY(-2px);
+    }
+
+    .btn:active {
+      transform: translateY(0) scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #050507;
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      background: #e6e6ec;
+      border-color: #e6e6ec;
+      color: #050507;
+      box-shadow: 0 0 22px rgba(255, 255, 255, 0.2);
+    }
+
+    .btn.is-copied {
+      border-color: var(--accent);
+      box-shadow: 0 0 18px rgba(255, 255, 255, 0.18);
+    }
+
+    /* --- SECTION HEADERS --- */
+    section:not(.hero) {
+      padding: 4.2rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 20px;
+      margin-bottom: 2.1rem;
+      flex-wrap: wrap;
+    }
+
+    .section-label {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--accent);
+      opacity: 0.75;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+    }
+
+    h2 {
+      font-size: clamp(1.65rem, 2.7vw, 2.35rem);
+      letter-spacing: -0.025em;
+      font-weight: 600;
+    }
+
+    .section-note {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    /* --- INTERACTIVE SPOTLIGHT CARDS --- */
+    .spotlight-card {
+      position: relative;
+      background: rgba(11, 11, 14, 0.86);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .spotlight-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.22s ease;
+      background: radial-gradient(
+        560px circle at var(--mx, 50%) var(--my, 50%),
+        rgba(255, 255, 255, 0.065),
+        transparent 55%
+      );
+      z-index: 1;
+    }
+
+    .spotlight-card.is-spotlight-active::before {
+      opacity: 1;
+    }
+
+    .project-card.spotlight-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
+    }
+
+    .contact-box.spotlight-card:hover {
+      border-color: var(--border-strong);
+    }
+
+    /* --- PROJECTS GRID --- */
+    .projects-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.4rem;
+    }
+
+    .project-card {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .project-card.featured {
+      grid-column: span 2;
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+    }
+
+    .project-media {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      background: #08080b;
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+    }
+
+    .project-media img,
+    .project-media video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.4s ease;
+    }
+
+    .project-card:hover .project-media img,
+    .project-card:hover .project-media video {
+      transform: scale(1.025);
+    }
+
+    .project-card.featured .project-media {
+      border-bottom: none;
+      border-right: 1px solid var(--border);
+      height: 100%;
+    }
+
+    .media-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      padding: 16px;
+      text-align: center;
+      background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.04) 0%, transparent 50%),
+        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.02) 0px, rgba(255, 255, 255, 0.02) 1px, transparent 1px, transparent 24px);
+    }
+
+    .media-badge {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      padding: 4px 9px;
+      background: rgba(5, 5, 7, 0.9);
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      color: var(--text);
+      z-index: 3;
+    }
+
+    .media-badge.wip {
+      border-color: rgba(255, 255, 255, 0.55);
+      color: var(--accent);
+    }
+
+    .project-body {
+      padding: 1.4rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1.1rem;
+      position: relative;
+      z-index: 2;
+    }
+
+    .project-meta {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      gap: 10px;
+    }
+
+    .project-title {
+      font-size: 1.38rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+
+    .project-desc {
+      font-size: 0.94rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .tag {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--bg);
+      padding: 3px 9px;
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .tag:hover {
+      border-color: rgba(255, 255, 255, 0.5);
+      color: var(--text);
+    }
+
+    .project-links {
+      display: flex;
+      gap: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      flex-wrap: wrap;
+    }
+
+    .project-links a {
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
+    .project-links a:hover {
+      opacity: 0.72;
+      transform: translateX(2px);
+    }
+
+    /* --- CONTACT / FOOTER --- */
+    .contact-section {
+      border-bottom: none;
+      padding: 4.2rem 0 2.8rem;
+    }
+
+    .contact-box {
+      padding: 2.2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 28px;
+      flex-wrap: wrap;
+    }
+
+    .contact-box > * {
+      position: relative;
+      z-index: 2;
+    }
+
+    .contact-box h2 {
+      margin-bottom: 0;
+    }
+
+    .contact-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    /* Scroll Reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.55s ease, transform 0.55s ease;
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      background: rgba(5, 5, 7, 0.85);
+      backdrop-filter: blur(8px);
+      padding: 1.45rem 0;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .footer-left {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .admin-footer-btn {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 2px 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .admin-footer-btn:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    body.admin-mode .admin-footer-btn {
+      color: var(--accent);
+      border-color: var(--accent);
+      background: var(--accent-dim);
+    }
+
+    .socials {
+      display: flex;
+      gap: 22px;
+      flex-wrap: wrap;
+    }
+
+    .socials a {
+      transition: color 0.15s ease;
+    }
+
+    .socials a:hover {
+      color: var(--accent);
+    }
+
+    /* --- ADMIN MODE UI --- */
+    .admin-only {
+      display: none;
+    }
+
+    body.admin-mode .admin-only {
+      display: inline-flex;
+    }
+
+    body.admin-mode [data-edit] {
+      cursor: text;
+      transition: outline-color 0.12s ease, background-color 0.12s ease;
+    }
+
+    body.admin-mode [data-edit]:hover {
+      outline: 1px dashed rgba(255, 255, 255, 0.55);
+      outline-offset: 2px;
+    }
+
+    body.admin-mode [data-edit]:focus {
+      outline: 1px solid var(--accent);
+      outline-offset: 3px;
+      background-color: rgba(255, 255, 255, 0.06);
+    }
+
+    .card-admin-controls {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 15;
+      gap: 6px;
+    }
+
+    .mini-admin-btn {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      padding: 4px 8px;
+      background: rgba(5, 5, 7, 0.92);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .mini-admin-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .mini-admin-btn.danger:hover {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .tag-admin-btn {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      padding: 2px 7px;
+      background: transparent;
+      color: var(--accent);
+      border: 1px dashed rgba(255, 255, 255, 0.45);
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .tag-admin-btn:hover {
+      background: var(--accent-dim);
+    }
+
+    .add-project-wrap {
+      margin-top: 20px;
+      display: none;
+    }
+
+    body.admin-mode .add-project-wrap {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    /* Admin Modal */
+    .admin-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .admin-modal-backdrop.open {
+      display: flex;
+    }
+
+    .admin-modal {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 24px;
+    }
+
+    .admin-modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+
+    .admin-input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      outline: none;
+    }
+
+    .admin-input:focus {
+      border-color: var(--accent);
+    }
+
+    .admin-error {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--danger);
+      margin-bottom: 12px;
+      min-height: 16px;
+    }
+
+    .admin-modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* Fixed Bottom Admin Bar */
+    .admin-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 150;
+      background: #09090c;
+      border-top: 1px solid var(--accent);
+      padding: 10px 20px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+
+    body.admin-mode .admin-bar {
+      display: flex;
+    }
+
+    .admin-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .admin-badge {
+      color: #050507;
+      background: var(--accent);
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    .admin-inspector {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      padding: 4px 8px;
+    }
+
+    .admin-inspector input {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      width: 210px;
+      outline: none;
+    }
+
+    .admin-bar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .bar-btn {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 6px 11px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .bar-btn:hover {
+      border-color: var(--text);
+    }
+
+    .bar-btn.accent {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #050507;
+      font-weight: 600;
+    }
+
+    .bar-btn.danger:hover {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    /* --- RESPONSIVE --- */
+    @media (max-width: 900px) {
+      .project-card.featured {
+        grid-template-columns: 1fr;
+        grid-column: span 1;
+      }
+
+      .project-card.featured .project-media {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .projects-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .hero {
+        height: clamp(540px, 78vh, 680px);
+      }
+
+      .hero-overlay {
+        align-items: flex-end;
+        justify-content: flex-start;
+        padding-bottom: 2.2rem;
+      }
+
+      .hero-copy {
+        width: 100%;
+        padding-left: 0;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        padding: 0 20px;
+      }
+      .contact-box {
+        padding: 24px;
+      }
+      .admin-inspector input {
+        width: 140px;
+      }
+    }
+  </style>
+</head>
+<body class="intro-hidden">
+
+  <!-- FULL-SITE MOUSE-REACTIVE & UNCLIPPED BIG BANG STARFIELD -->
+  <canvas id="bg-stars" width="1600" height="773" style=""></canvas>
+
+  <!-- TOP BAR -->
+  <header id="site-header">
+    <div class="container nav-inner">
+      <a href="#" class="brand">
+        <span data-edit="">NIGHTFOLK</span>
+        <span class="brand-tag" data-edit="">UNITY DEV</span>
+      </a>
+    </div>
+    <div class="scroll-progress" id="scroll-progress" style="width: 0%;"></div>
+  </header>
+
+  <main id="site-main">
+    <!-- BLACK HOLE ANOMALY & BIG BANG ORIGIN STAGE -->
+    <section class="hero" id="hero-stage">
+      <canvas id="anomaly-canvas" width="1585" height="572" style="cursor: default;"></canvas>
+
+      <div class="container hero-overlay">
+        <div class="hero-copy" id="hero-copy">
+          <h1 class="hero-title" id="hero-title" data-edit="">WELCOME, STARDUST.</h1>
+          <p class="hero-subtitle" id="hero-subtitle" data-edit="">Every atom in you came from a collapsing star. Glad a few of them drifted here.</p>
+          <div class="hero-rule" id="hero-rule"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROJECTS / BUILDS -->
+    <section id="builds">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <div class="section-label" data-edit="">01 // SHOWCASE</div>
+            <h2 data-edit="">ACTIVE PROJECTS</h2>
+          </div>
+          <span class="section-note" data-edit="">.</span>
+        </div>
+
+        <div class="projects-grid" id="projects-grid">
+          <!-- Featured Project -->
+          <article class="project-card spotlight-card reveal featured" style="--mx: 1299.5px; --my: 28px;">
+            <div class="card-admin-controls admin-only">
+              <button type="button" class="mini-admin-btn" data-action="edit-media">Media</button>
+              <button type="button" class="mini-admin-btn" data-action="toggle-featured">Size</button>
+              <button type="button" class="mini-admin-btn danger" data-action="delete-card">Del</button>
+            </div>
+
+            <div class="project-media">
+              
+              <img src="data:image/webp;base64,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" alt="Project Media"><span class="media-badge wip" data-edit="">Alpha v0.2.4</span>
+            </div>
+
+            <div class="project-body">
+              <div>
+                <div class="project-meta">
+                  <span data-edit="">CURRENT PROJECT</span>
+                  <span data-edit="">2026 — PRESENT</span>
+                </div>
+                <h3 class="project-title" data-edit="">FLOOR ZERO</h3>
+                <p class="project-desc" data-edit="">
+                  A First Person Shooting Survival Game Set In Liminal Spaces, Where Players Have To Find Their Way Out While Facing The Anomalies And Dangers.
+                </p>
+              </div>
+
+              <div>
+                <div class="tag-row" style="margin-bottom: 16px;">
+                  <span class="tag" data-edit="">Unity 6</span>
+                  
+                  
+                  
+                  
+                  <span class="tag" data-edit="">In Game Footage<br></span><button type="button" class="tag-admin-btn admin-only" data-action="add-tag">+ Tag</button>
+                  <button type="button" class="tag-admin-btn admin-only" data-action="remove-tag">- Tag</button>
+                </div>
+                <div class="project-links">
+                  <a href="#" data-edit="">Play Demo ↗</a>
+                  <a href="#" data-edit="">Devlog ↗</a>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div class="add-project-wrap">
+          <button type="button" class="btn" id="add-project-btn">+ Add Project Card</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section id="contact" class="contact-section">
+      <div class="container">
+        <div class="contact-box spotlight-card reveal" style="--mx: 1178.5px; --my: 4.375px;">
+          <div>
+            <div class="section-label" data-edit="">02 // Comms</div>
+            <h2 data-edit="">WANNA TALK?</h2>
+          </div>
+          <div class="contact-actions">
+            <button type="button" class="btn btn-primary copy-btn" id="copy-discord-btn" data-copy="Nightfolk" data-copy-type="DISCORD" style="">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"></path>
+              </svg>
+              <span class="btn-label" data-edit="">Nightfolk</span>
+            </button>
+
+            <button type="button" class="btn copy-btn" id="copy-email-btn" data-copy="Bendemhagb@gmail.com" data-copy-type="EMAIL">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+              </svg>
+              <span class="btn-label" data-edit="">Bendemhagb@gmail.com</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-left">
+        <span>
+          © <span id="year">2026</span>
+          <span data-edit="">Nightfolk</span>
+          <span data-edit=""></span>
+        </span>
+        <button type="button" id="admin-trigger" class="admin-footer-btn">[ ADMIN ]</button>
+      </div>
+      <div class="socials">
+        <a href="https://nightfolkgames.itch.io/" target="_blank" rel="noreferrer" data-edit="">ITCH.IO</a>
+        <a href="https://github.com" target="_blank" rel="noreferrer" data-edit=""><br></a>
+        <a href="https://www.youtube.com/@NightfolkGames" target="_blank" rel="noreferrer" data-edit="">YOUTUBE</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ADMIN PASSCODE MODAL -->
+  <div class="admin-modal-backdrop" id="admin-modal">
+    <div class="admin-modal">
+      <div class="admin-modal-head">
+        <span>// ADMIN AUTHENTICATION</span>
+        <button type="button" class="mini-admin-btn" id="close-admin-modal">ESC</button>
+      </div>
+      <form id="admin-login-form">
+        <input type="password" id="admin-pass-input" class="admin-input" placeholder="Enter passcode..." autocomplete="off">
+        <div class="admin-error" id="admin-error"></div>
+        <div class="admin-modal-actions">
+          <button type="button" class="bar-btn" id="cancel-admin-modal">Cancel</button>
+          <button type="submit" class="bar-btn accent">Unlock</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MEDIA EDITOR MODAL -->
+  <div class="admin-modal-backdrop" id="media-modal">
+    <div class="admin-modal">
+      <div class="admin-modal-head">
+        <span>// SET PROJECT MEDIA</span>
+        <button type="button" class="mini-admin-btn" id="close-media-modal">ESC</button>
+      </div>
+      <form id="media-form">
+        <input type="text" id="media-url-input" class="admin-input" placeholder="Image/GIF/MP4 URL or path (e.g. assets/demo.gif)">
+        <div style="font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); margin-bottom: 10px;">
+          Or upload a local image/GIF file:
+        </div>
+        <input type="file" id="media-file-input" accept="image/*,video/mp4,video/webm" class="admin-input" style="padding: 7px;">
+        <div class="admin-modal-actions">
+          <button type="button" class="bar-btn danger" id="clear-media-btn">Reset Placeholder</button>
+          <button type="submit" class="bar-btn accent">Apply</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ADMIN BOTTOM BAR -->
+  <div class="admin-bar" id="admin-bar">
+    <div class="admin-bar-left">
+      <span class="admin-badge">ADMIN MODE</span>
+      <span id="admin-status-msg" style="color: var(--text-muted);">Added tag</span>
+      <div class="admin-inspector" id="link-inspector" style="display: none;">
+        <span id="inspector-label" style="color: var(--accent);">HREF:</span>
+        <input type="text" id="inspector-input" placeholder="https://...">
+      </div>
+    </div>
+    <div class="admin-bar-actions">
+      <button type="button" class="bar-btn" id="edit-title-btn">Page Title</button>
+      <button type="button" class="bar-btn" id="save-local-btn">Save Local</button>
+      <button type="button" class="bar-btn accent" id="export-html-btn">Export HTML</button>
+      <button type="button" class="bar-btn danger" id="reset-local-btn">Reset</button>
+      <button type="button" class="bar-btn" id="exit-admin-btn">Exit</button>
+    </div>
+  </div>
+
+  <script>
+    const ADMIN_PASS = '6969';
+    const STORAGE_KEY = 'solo_unity_portfolio_v10';
+
+    // 1. Restore saved edits from localStorage before wiring interactive systems
+    function restoreSavedContent() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (data.title) document.title = data.title;
+        if (data.header) document.getElementById('site-header').innerHTML = data.header;
+        if (data.main) document.getElementById('site-main').innerHTML = data.main;
+        if (data.footer) document.getElementById('site-footer').innerHTML = data.footer;
+      } catch (e) {
+        console.warn('Could not restore saved state:', e);
+      }
+    }
+    restoreSavedContent();
+
+    const yearEl = document.getElementById('year');
+    if (yearEl) yearEl.textContent = new Date().getFullYear();
+
+    // Shared Pointer State (for starfield & card spotlights)
+    const pointer = {
+      x: 0,
+      y: 0,
+      vx: 0,
+      vy: 0,
+      active: false,
+      glow: 0
+    };
+
+    // Shared Singularity Telemetry between Black Hole and Full-Page Starfield/Shockwaves
+    const bhState = {
+      screenX: window.innerWidth * 0.25,
+      screenY: window.innerHeight * 0.45,
+      imploding: false,
+      holdProgress: 0,
+      shakeX: 0,
+      shakeY: 0,
+      burstQueue: null
+    };
+
+    let activeSpotlightCard = null;
+
+    function updateSpotlightAtPointer() {
+      if (!pointer.active || document.body.classList.contains('intro-hidden') || bhState.imploding) {
+        if (activeSpotlightCard) {
+          activeSpotlightCard.classList.remove('is-spotlight-active');
+          activeSpotlightCard = null;
+        }
+        return;
+      }
+
+      const el = document.elementFromPoint(pointer.x, pointer.y);
+      const card = el ? el.closest('.spotlight-card') : null;
+
+      if (activeSpotlightCard && activeSpotlightCard !== card) {
+        activeSpotlightCard.classList.remove('is-spotlight-active');
+      }
+
+      if (card) {
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty('--mx', `${pointer.x - rect.left}px`);
+        card.style.setProperty('--my', `${pointer.y - rect.top}px`);
+        card.classList.add('is-spotlight-active');
+        activeSpotlightCard = card;
+      } else {
+        activeSpotlightCard = null;
+      }
+    }
+
+    function clearPointer() {
+      pointer.active = false;
+      pointer.vx = 0;
+      pointer.vy = 0;
+      if (activeSpotlightCard) {
+        activeSpotlightCard.classList.remove('is-spotlight-active');
+        activeSpotlightCard = null;
+      }
+    }
+
+    window.addEventListener('pointermove', (e) => {
+      if (pointer.active) {
+        pointer.vx = e.clientX - pointer.x;
+        pointer.vy = e.clientY - pointer.y;
+      } else {
+        pointer.vx = 0;
+        pointer.vy = 0;
+      }
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      pointer.active = true;
+      updateSpotlightAtPointer();
+    });
+
+    window.addEventListener('pointerdown', (e) => {
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      pointer.active = true;
+      updateSpotlightAtPointer();
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      if (e.pointerType === 'touch') clearPointer();
+    });
+
+    window.addEventListener('pointercancel', clearPointer);
+    document.documentElement.addEventListener('mouseleave', clearPointer);
+    document.addEventListener('pointerout', (e) => {
+      if (!e.relatedTarget) clearPointer();
+    });
+    window.addEventListener('blur', clearPointer);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) clearPointer();
+    });
+
+    // Letter-by-Letter Title + Word-by-Word Subtitle Builder synced to Big Bang & Implosion
+    let wordTimers = [];
+
+    function clearWordTimers() {
+      while (wordTimers.length) clearTimeout(wordTimers.pop());
+    }
+
+    function unwrapHeroWords() {
+      clearWordTimers();
+      ['hero-title', 'hero-subtitle'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (el.querySelector('.wb-word, .wb-char')) {
+          el.textContent = el.textContent.replace(/\s+/g, ' ').trim();
+        }
+      });
+    }
+
+    function prepareHeroWordsHidden() {
+      clearWordTimers();
+      const titleEl = document.getElementById('hero-title');
+      const subEl = document.getElementById('hero-subtitle');
+      const ruleEl = document.getElementById('hero-rule');
+      if (ruleEl) {
+        ruleEl.classList.remove('visible');
+        ruleEl.style.opacity = '';
+        ruleEl.style.transform = '';
+      }
+
+      if (titleEl) {
+        const rawTitle = titleEl.textContent.replace(/\s+/g, ' ').trim();
+        const words = rawTitle ? rawTitle.split(' ') : [];
+        titleEl.innerHTML = '';
+        words.forEach((word, wIdx) => {
+          const group = document.createElement('span');
+          group.className = 'wb-word-group';
+          for (const ch of word) {
+            const cSpan = document.createElement('span');
+            cSpan.className = 'wb-char';
+            cSpan.textContent = ch;
+            group.appendChild(cSpan);
+          }
+          titleEl.appendChild(group);
+          if (wIdx < words.length - 1) titleEl.appendChild(document.createTextNode(' '));
+        });
+      }
+
+      if (subEl) {
+        const rawSub = subEl.textContent.replace(/\s+/g, ' ').trim();
+        const words = rawSub ? rawSub.split(' ') : [];
+        subEl.innerHTML = '';
+        words.forEach((word, idx) => {
+          const span = document.createElement('span');
+          span.className = 'wb-word';
+          span.textContent = word;
+          subEl.appendChild(span);
+          if (idx < words.length - 1) subEl.appendChild(document.createTextNode(' '));
+        });
+      }
+    }
+
+    function triggerHeroWordsReveal() {
+      clearWordTimers();
+      const titleEl = document.getElementById('hero-title');
+      const subEl = document.getElementById('hero-subtitle');
+      const ruleEl = document.getElementById('hero-rule');
+
+      const titleChars = titleEl ? Array.from(titleEl.querySelectorAll('.wb-char')) : [];
+      const subWords = subEl ? Array.from(subEl.querySelectorAll('.wb-word')) : [];
+
+      let delay = 0;
+      titleChars.forEach((cEl) => {
+        const d = delay;
+        wordTimers.push(setTimeout(() => cEl.classList.add('in'), d));
+        delay += 38;
+      });
+
+      delay += 90;
+      subWords.forEach((wEl) => {
+        const d = delay;
+        wordTimers.push(setTimeout(() => wEl.classList.add('in'), d));
+        delay += 46;
+      });
+
+      if (ruleEl) {
+        wordTimers.push(setTimeout(() => ruleEl.classList.add('visible'), delay + 60));
+      }
+    }
+
+    function updateHeroImplosionText(amount) {
+      const titleEl = document.getElementById('hero-title');
+      const subEl = document.getElementById('hero-subtitle');
+      const ruleEl = document.getElementById('hero-rule');
+
+      const titleChars = titleEl ? Array.from(titleEl.querySelectorAll('.wb-char')) : [];
+      const subWords = subEl ? Array.from(subEl.querySelectorAll('.wb-word')) : [];
+
+      if (amount <= 0.001) {
+        titleChars.forEach((el) => {
+          el.style.opacity = '';
+          el.style.filter = '';
+          el.style.transform = '';
+        });
+        subWords.forEach((el) => {
+          el.style.opacity = '';
+          el.style.filter = '';
+          el.style.transform = '';
+        });
+        if (ruleEl) {
+          ruleEl.style.opacity = '';
+          ruleEl.style.transform = '';
+        }
+        return;
+      }
+
+      if (ruleEl) {
+        const rFade = Math.max(0, 1 - amount / 0.25);
+        ruleEl.style.opacity = rFade.toFixed(3);
+        ruleEl.style.transform = `scaleX(${rFade.toFixed(3)})`;
+      }
+
+      // Dissolve title letter by letter across implosion hold
+      const tCount = Math.max(1, titleChars.length);
+      for (let i = 0; i < titleChars.length; i++) {
+        const start = (i / tCount) * 0.72;
+        const fade = Math.max(0, Math.min(1, (amount - start) / 0.22));
+        const el = titleChars[i];
+        el.style.opacity = (1 - fade).toFixed(3);
+        el.style.filter = fade > 0.01 ? `blur(${(fade * 5).toFixed(2)}px)` : '';
+        el.style.transform = fade > 0.01 ? `translateX(${(-fade * 8).toFixed(2)}px)` : '';
+      }
+
+      // Dissolve subtitle words cleanly alongside it
+      const sCount = Math.max(1, subWords.length);
+      for (let i = 0; i < subWords.length; i++) {
+        const start = (i / sCount) * 0.55;
+        const fade = Math.max(0, Math.min(1, (amount - start) / 0.2));
+        const el = subWords[i];
+        el.style.opacity = (1 - fade).toFixed(3);
+        el.style.filter = fade > 0.01 ? `blur(${(fade * 4).toFixed(2)}px)` : '';
+        el.style.transform = fade > 0.01 ? `translateX(${(-fade * 6).toFixed(2)}px)` : '';
+      }
+    }
+
+    prepareHeroWordsHidden();
+
+    // Pre-baked soft radial optical bloom sprite for 60fps glow rendering
+    const glowSprite = (() => {
+      const c = document.createElement('canvas');
+      c.width = 64;
+      c.height = 64;
+      const gctx = c.getContext('2d');
+      const grad = gctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
+      grad.addColorStop(0.18, 'rgba(255, 255, 255, 0.55)');
+      grad.addColorStop(0.5, 'rgba(235, 238, 245, 0.14)');
+      grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      gctx.fillStyle = grad;
+      gctx.fillRect(0, 0, 64, 64);
+      return c;
+    })();
+
+    // 2. Global Mouse-Reactive, Implosion-Sucked, Unclipped Big-Bang Starfield
+    function initGlobalStars() {
+      const canvas = document.getElementById('bg-stars');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let w = 0, h = 0, dpr = 1;
+      let stars = [];
+      let bangStreaks = [];
+      let bangRays = [];
+      let bangPuffs = [];
+      let bangShocks = [];
+      let bangActive = false;
+      let bangStartTime = 0;
+      let bangOx = 0;
+      let bangOy = 0;
+
+      function makeStar(edgeOnly = false) {
+        let x, y;
+        if (edgeOnly) {
+          const side = Math.floor(Math.random() * 4);
+          if (side === 0) { x = Math.random() * w; y = 2; }
+          else if (side === 1) { x = w - 2; y = Math.random() * h; }
+          else if (side === 2) { x = Math.random() * w; y = h - 2; }
+          else { x = 2; y = Math.random() * h; }
+        } else {
+          x = Math.random() * w;
+          y = Math.random() * h;
+        }
+        return {
+          x,
+          y,
+          vx: (Math.random() - 0.5) * 0.16,
+          vy: (Math.random() - 0.5) * 0.16,
+          ox: 0,
+          oy: 0,
+          ovx: 0,
+          ovy: 0,
+          size: Math.random() * 1.6 + 0.5,
+          depth: Math.random() * 0.6 + 0.25,
+          phase: Math.random() * Math.PI * 2,
+          suckVx: 0,
+          suckVy: 0
+        };
+      }
+
+      function buildStars() {
+        const count = w < 640 ? 95 : 190;
+        stars = Array.from({ length: count }, () => makeStar(false));
+      }
+
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        w = window.innerWidth;
+        h = window.innerHeight;
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (stars.length === 0) buildStars();
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      function spawnBigBangScatter(ox, oy, now) {
+        bangActive = true;
+        bangStartTime = now;
+        bangOx = ox;
+        bangOy = oy;
+
+        const scrollOffset = window.scrollY * 0.16;
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          const ang = Math.random() * Math.PI * 2;
+          const speed = 7 + Math.pow(Math.random(), 0.72) * 32;
+          s.x = ox;
+          s.y = (oy + scrollOffset * s.depth) % h;
+          if (s.y < 0) s.y += h;
+          s.ox = 0;
+          s.oy = 0;
+          s.ovx = Math.cos(ang) * speed;
+          s.ovy = Math.sin(ang) * speed;
+          s.suckVx = 0;
+          s.suckVy = 0;
+        }
+
+        const streakCount = w < 640 ? 85 : 170;
+        bangStreaks = Array.from({ length: streakCount }, () => {
+          const ang = Math.random() * Math.PI * 2;
+          const speed = 10 + Math.random() * 34;
+          return {
+            x: ox,
+            y: oy,
+            vx: Math.cos(ang) * speed,
+            vy: Math.sin(ang) * speed,
+            drag: 0.93 + Math.random() * 0.03,
+            size: Math.random() * 1.9 + 0.6,
+            alpha: 0.55 + Math.random() * 0.45
+          };
+        });
+
+        bangRays = Array.from({ length: w < 640 ? 40 : 72 }, () => {
+          const ang = Math.random() * Math.PI * 2;
+          const speed = 13 + Math.random() * 28;
+          return {
+            x: ox,
+            y: oy,
+            vx: Math.cos(ang) * speed,
+            vy: Math.sin(ang) * speed,
+            drag: 0.935 + Math.random() * 0.025,
+            len: 3.5 + Math.random() * 4.5,
+            width: 0.8 + Math.random() * 1.4,
+            alpha: 0.5 + Math.random() * 0.5
+          };
+        });
+
+        bangPuffs = Array.from({ length: 14 }, () => {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 2.5 + Math.random() * 8.5;
+          return {
+            x: ox,
+            y: oy,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            r: 40 + Math.random() * 90,
+            alpha: 0.1 + Math.random() * 0.15
+          };
+        });
+
+        bangShocks = [
+          { alpha: 0.95, mult: 1.0, lw: 4 },
+          { alpha: 0.55, mult: 0.72, lw: 1.6 },
+          { alpha: 0.3, mult: 0.46, lw: 1.0 }
+        ];
+      }
+
+      function tick(t) {
+        if (!document.hidden) {
+          if (bhState.burstQueue) {
+            spawnBigBangScatter(bhState.burstQueue.x, bhState.burstQueue.y, t);
+            bhState.burstQueue = null;
+          }
+
+          canvas.style.transform = (bhState.shakeX || bhState.shakeY)
+            ? `translate(${bhState.shakeX.toFixed(1)}px, ${bhState.shakeY.toFixed(1)}px)`
+            : '';
+
+          ctx.clearRect(0, 0, w, h);
+          const scrollOffset = window.scrollY * 0.16;
+          pointer.vx *= 0.85;
+          pointer.vy *= 0.85;
+
+          const targetGlow = (pointer.active && !bhState.imploding && !document.body.classList.contains('intro-hidden')) ? 1 : 0;
+          pointer.glow += (targetGlow - pointer.glow) * 0.14;
+          if (pointer.glow < 0.005 && targetGlow === 0) pointer.glow = 0;
+
+          const activeNear = [];
+          const imploding = bhState.imploding || bhState.holdProgress > 0.02;
+          const holdP = bhState.holdProgress;
+
+          for (let i = 0; i < stars.length; i++) {
+            const s = stars[i];
+
+            if (bhState.imploding && holdP > 0.01) {
+              const curY = ((s.y - scrollOffset * s.depth) % h + h) % h;
+              const dx = bhState.screenX - s.x;
+              const dy = bhState.screenY - curY;
+              const dist = Math.max(Math.hypot(dx, dy), 4);
+              const pull = (1.6 + holdP * 14) * (1 + 260 / (dist + 60));
+              s.suckVx = s.suckVx * 0.82 + (dx / dist) * pull * 0.35;
+              s.suckVy = s.suckVy * 0.82 + (dy / dist) * pull * 0.35;
+              s.x += s.suckVx;
+              s.y += s.suckVy;
+              s.ox *= 0.85;
+              s.oy *= 0.85;
+
+              if (dist < 16) {
+                const fresh = makeStar(true);
+                s.x = fresh.x;
+                s.y = (fresh.y + scrollOffset * s.depth) % h;
+                s.suckVx = 0;
+                s.suckVy = 0;
+              }
+            } else {
+              s.suckVx *= 0.85;
+              s.suckVy *= 0.85;
+              s.x += s.vx + s.suckVx;
+              s.y += s.vy + s.suckVy;
+
+              if (s.x < 0) s.x = w;
+              if (s.x > w) s.x = 0;
+              if (s.y < 0) s.y = h;
+              if (s.y > h) s.y = 0;
+            }
+
+            let sy = (s.y - scrollOffset * s.depth) % h;
+            if (sy < 0) sy += h;
+
+            let drawX = s.x + s.ox;
+            let drawY = sy + s.oy;
+            let proximity = 0;
+
+            if (pointer.active && !imploding && pointer.glow > 0.01) {
+              const dx = drawX - pointer.x;
+              const dy = drawY - pointer.y;
+              const dist = Math.hypot(dx, dy);
+              const radius = 210;
+
+              if (dist < radius && dist > 1) {
+                proximity = (1 - dist / radius) * pointer.glow;
+                const nx = dx / dist;
+                const ny = dy / dist;
+
+                const push = proximity * 0.85;
+                s.ovx += nx * push + pointer.vx * proximity * 0.045;
+                s.ovy += ny * push + pointer.vy * proximity * 0.045;
+
+                if (dist < 150) {
+                  activeNear.push({ x: drawX, y: drawY, p: (1 - dist / 150) * pointer.glow });
+                }
+              }
+            }
+
+            const speedSq = s.ovx * s.ovx + s.ovy * s.ovy;
+            if (speedSq > 2.2) {
+              s.x += s.ovx;
+              s.y += s.ovy;
+              s.ovx *= 0.935;
+              s.ovy *= 0.935;
+
+              if (s.x < 0) s.x += w;
+              if (s.x > w) s.x -= w;
+              if (s.y < 0) s.y += h;
+              if (s.y > h) s.y -= h;
+              sy = ((s.y - scrollOffset * s.depth) % h + h) % h;
+              drawX = s.x;
+              drawY = sy;
+
+              ctx.strokeStyle = `rgba(255, 255, 255, ${Math.min(0.95, 0.4 + Math.sqrt(speedSq) * 0.05)})`;
+              ctx.lineWidth = s.size * 0.9;
+              ctx.beginPath();
+              ctx.moveTo(drawX - s.ovx * 1.8, drawY - s.ovy * 1.8);
+              ctx.lineTo(drawX, drawY);
+              ctx.stroke();
+              continue;
+            } else {
+              s.ovx += -s.ox * 0.032;
+              s.ovy += -s.oy * 0.032;
+              s.ovx *= 0.88;
+              s.ovy *= 0.88;
+              s.ox += s.ovx;
+              s.oy += s.ovy;
+              drawX = s.x + s.ox;
+              drawY = sy + s.oy;
+            }
+
+            const twinkle = 0.24 + 0.28 * Math.sin(t * 0.0018 + s.phase);
+            const alpha = Math.min(1, twinkle + proximity * 0.65);
+
+            if (bhState.imploding && holdP > 0.08) {
+              ctx.strokeStyle = `rgba(255, 255, 255, ${Math.min(0.95, alpha + holdP * 0.5)})`;
+              ctx.lineWidth = s.size * (0.85 + holdP * 0.5);
+              ctx.beginPath();
+              ctx.moveTo(drawX - s.suckVx * (1.2 + holdP * 2.2), drawY - s.suckVy * (1.2 + holdP * 2.2));
+              ctx.lineTo(drawX, drawY);
+              ctx.stroke();
+            } else {
+              if (proximity > 0.22) {
+                const br = s.size * (2.5 + proximity * 3.5);
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                ctx.globalAlpha = proximity * 0.35;
+                ctx.drawImage(glowSprite, drawX - br, drawY - br, br * 2, br * 2);
+                ctx.restore();
+              }
+              ctx.fillStyle = `rgba(244, 244, 246, ${alpha})`;
+              ctx.fillRect(drawX, drawY, s.size + proximity * 0.6, s.size + proximity * 0.6);
+            }
+          }
+
+          if (bangActive) {
+            const bangElapsed = t - bangStartTime;
+            const BANG_DUR = 1350;
+            if (bangElapsed >= BANG_DUR) {
+              bangActive = false;
+            } else {
+              const expT = bangElapsed / BANG_DUR;
+              const easeOut = 1 - Math.pow(1 - Math.min(1, expT * 1.25), 3.4);
+              const globalFade = bangElapsed > 750 ? Math.max(0, 1 - (bangElapsed - 750) / 600) : 1;
+              const maxSpan = Math.hypot(w, h);
+
+              ctx.save();
+              ctx.globalCompositeOperation = 'lighter';
+
+              if (bangElapsed < 380) {
+                const fFade = Math.pow(1 - bangElapsed / 380, 1.7);
+                const flashR = 160 + easeOut * (maxSpan * 0.55);
+
+                if (bangElapsed < 110) {
+                  ctx.fillStyle = `rgba(255, 255, 255, ${(1 - bangElapsed / 110) * 0.42})`;
+                  ctx.fillRect(0, 0, w, h);
+                }
+
+                ctx.globalAlpha = Math.min(1, fFade * 1.3);
+                ctx.drawImage(glowSprite, bangOx - flashR, bangOy - flashR, flashR * 2, flashR * 2);
+                ctx.globalAlpha = 1;
+
+                const flareLen = Math.min(w * 1.1, 220 + easeOut * w * 1.1);
+                const hGrad = ctx.createLinearGradient(bangOx - flareLen, bangOy, bangOx + flareLen, bangOy);
+                hGrad.addColorStop(0, 'rgba(255,255,255,0)');
+                hGrad.addColorStop(0.45, `rgba(255,255,255,${fFade * 0.92})`);
+                hGrad.addColorStop(0.5, `rgba(255,255,255,${fFade})`);
+                hGrad.addColorStop(0.55, `rgba(255,255,255,${fFade * 0.92})`);
+                hGrad.addColorStop(1, 'rgba(255,255,255,0)');
+                ctx.strokeStyle = hGrad;
+                ctx.lineWidth = 2.8 * fFade + 0.5;
+                ctx.beginPath();
+                ctx.moveTo(bangOx - flareLen, bangOy);
+                ctx.lineTo(bangOx + flareLen, bangOy);
+                ctx.stroke();
+              }
+
+              const baseRingR = 10 + easeOut * (maxSpan * 0.95);
+              const ringAlpha = Math.max(0, 1 - expT * 1.15);
+              for (let i = 0; i < bangShocks.length; i++) {
+                const sw = bangShocks[i];
+                const rr = baseRingR * sw.mult;
+                if (rr > 12 && ringAlpha > 0.01) {
+                  ctx.strokeStyle = `rgba(255, 255, 255, ${ringAlpha * sw.alpha})`;
+                  ctx.lineWidth = Math.max(0.7, sw.lw * (1 - expT));
+                  ctx.beginPath();
+                  ctx.arc(bangOx, bangOy, rr, 0, Math.PI * 2);
+                  ctx.stroke();
+                }
+              }
+
+              for (let i = 0; i < bangPuffs.length; i++) {
+                const pf = bangPuffs[i];
+                pf.vx *= 0.945;
+                pf.vy *= 0.945;
+                pf.x += pf.vx;
+                pf.y += pf.vy;
+                pf.r += 1.8;
+                ctx.globalAlpha = pf.alpha * globalFade;
+                ctx.drawImage(glowSprite, pf.x - pf.r, pf.y - pf.r, pf.r * 2, pf.r * 2);
+              }
+              ctx.globalAlpha = 1;
+
+              for (let i = 0; i < bangRays.length; i++) {
+                const ry = bangRays[i];
+                ry.vx *= ry.drag;
+                ry.vy *= ry.drag;
+                ry.x += ry.vx;
+                ry.y += ry.vy;
+                const a = ry.alpha * globalFade;
+                if (a <= 0.01) continue;
+                ctx.strokeStyle = `rgba(255, 255, 255, ${a})`;
+                ctx.lineWidth = ry.width;
+                ctx.beginPath();
+                ctx.moveTo(ry.x - ry.vx * ry.len, ry.y - ry.vy * ry.len);
+                ctx.lineTo(ry.x, ry.y);
+                ctx.stroke();
+              }
+
+              ctx.restore();
+            }
+          }
+
+          if (bangStreaks.length > 0) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            for (let i = bangStreaks.length - 1; i >= 0; i--) {
+              const b = bangStreaks[i];
+              b.vx *= b.drag;
+              b.vy *= b.drag;
+              b.x += b.vx;
+              b.y += b.vy;
+              b.alpha *= 0.962;
+
+              if (b.alpha < 0.015) {
+                bangStreaks.splice(i, 1);
+                continue;
+              }
+
+              ctx.strokeStyle = `rgba(255, 255, 255, ${b.alpha})`;
+              ctx.lineWidth = b.size * 0.85;
+              ctx.beginPath();
+              ctx.moveTo(b.x - b.vx * 2.2, b.y - b.vy * 2.2);
+              ctx.lineTo(b.x, b.y);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+
+          if (pointer.glow > 0.02 && activeNear.length > 0 && !imploding) {
+            ctx.lineWidth = 0.65;
+            for (let i = 0; i < activeNear.length; i++) {
+              const a = activeNear[i];
+              ctx.strokeStyle = `rgba(255, 255, 255, ${a.p * 0.2})`;
+              ctx.beginPath();
+              ctx.moveTo(a.x, a.y);
+              ctx.lineTo(pointer.x, pointer.y);
+              ctx.stroke();
+
+              for (let j = i + 1; j < activeNear.length; j++) {
+                const b = activeNear[j];
+                const d = Math.hypot(a.x - b.x, a.y - b.y);
+                if (d < 85) {
+                  ctx.strokeStyle = `rgba(255, 255, 255, ${(1 - d / 85) * Math.min(a.p, b.p) * 0.16})`;
+                  ctx.beginPath();
+                  ctx.moveTo(a.x, a.y);
+                  ctx.lineTo(b.x, b.y);
+                  ctx.stroke();
+                }
+              }
+            }
+          }
+        }
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
+    initGlobalStars();
+
+    // 3. Autonomous Black Hole + Origin-Point Big Bang + Hold-to-Implode Replay
+    function initBlackHole() {
+      const hero = document.getElementById('hero-stage');
+      const canvas = document.getElementById('anomaly-canvas');
+      if (!hero || !canvas) return;
+      const ctx = canvas.getContext('2d');
+
+      const uiNodes = Array.from(document.querySelectorAll('header, section:not(.hero), footer'));
+
+      let w = 0, h = 0, dpr = 1;
+      let cx = 0, cy = 0;
+      let baseCx = 0, baseCy = 0;
+      let shadowR = 74;
+      let emergence = 0.04;
+      let pulse = 0;
+
+      // Phases: 'pinprick' -> 'bang' -> 'idle' | 'holding'
+      let phase = 'pinprick';
+      let phaseStart = performance.now();
+      let uiRevealed = false;
+      let wordsRevealed = false;
+      let isHolding = false;
+      let holdProgress = 0;
+      let lastFrameTime = performance.now();
+
+      let lensedField = [];
+      let activeStars = [];
+      let diskParticles = [];
+      let haloParticles = [];
+      let implosionDust = [];
+
+      function setUiImplosionFade(amount) {
+        if (amount <= 0.001) {
+          document.body.classList.remove('imploding-ui');
+          uiNodes.forEach((el) => {
+            el.style.opacity = '';
+            el.style.transform = '';
+          });
+          hero.style.borderBottomColor = '';
+          updateHeroImplosionText(0);
+        } else {
+          document.body.classList.add('imploding-ui');
+          const op = Math.max(0, 1 - amount * 1.15);
+          const ty = (amount * 14).toFixed(1);
+          uiNodes.forEach((el) => {
+            el.style.opacity = op.toFixed(3);
+            el.style.transform = `translateY(${ty}px)`;
+          });
+          hero.style.borderBottomColor = `rgba(30, 30, 36, ${op.toFixed(3)})`;
+          updateHeroImplosionText(amount);
+        }
+      }
+
+      function spawnActiveStar(fromEdge = true) {
+        let x, y, vx, vy;
+        if (fromEdge) {
+          const side = Math.floor(Math.random() * 4);
+          if (side === 0) { x = Math.random() * w; y = -15; }
+          else if (side === 1) { x = w + 15; y = Math.random() * h; }
+          else if (side === 2) { x = Math.random() * w; y = h + 15; }
+          else { x = -15; y = Math.random() * h; }
+          const dx = baseCx - x;
+          const dy = baseCy - y;
+          const d = Math.max(Math.hypot(dx, dy), 60);
+          const tangent = (Math.random() > 0.25 ? 1 : -1) * (0.9 + Math.random() * 1.1);
+          vx = (dx / d) * 0.55 + (-dy / d) * tangent;
+          vy = (dy / d) * 0.55 + (dx / d) * tangent;
+        } else {
+          const ang = Math.random() * Math.PI * 2;
+          const dist = shadowR * 2.4 + Math.random() * Math.max(w, h) * 0.48;
+          x = baseCx + Math.cos(ang) * dist;
+          y = baseCy + Math.sin(ang) * dist;
+          const spd = Math.sqrt(520 / Math.max(dist, 60));
+          vx = -Math.sin(ang) * spd * (0.85 + Math.random() * 0.35);
+          vy = Math.cos(ang) * spd * (0.85 + Math.random() * 0.35);
+        }
+
+        return {
+          x, y, vx, vy,
+          size: Math.random() * 1.65 + 0.65,
+          alpha: 0.35 + Math.random() * 0.55
+        };
+      }
+
+      function buildSystem() {
+        const bgCount = w < 640 ? 95 : 210;
+        lensedField = Array.from({ length: bgCount }, () => ({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          vx: (Math.random() - 0.5) * 0.16 - 0.08,
+          vy: (Math.random() - 0.5) * 0.08,
+          size: Math.random() * 1.6 + 0.55,
+          alpha: 0.3 + Math.random() * 0.68,
+          phase: Math.random() * Math.PI * 2
+        }));
+
+        const starCount = w < 640 ? 70 : 140;
+        activeStars = [];
+        for (let i = 0; i < starCount; i++) {
+          activeStars.push(spawnActiveStar(false));
+        }
+
+        const diskCount = w < 640 ? 200 : 380;
+        diskParticles = Array.from({ length: diskCount }, () => {
+          const t = Math.pow(Math.random(), 1.35);
+          const r = shadowR * (1.14 + t * 2.65);
+          return {
+            angle: Math.random() * Math.PI * 2,
+            r,
+            speed: (0.044 / Math.pow(r / shadowR, 1.15)) * (0.85 + Math.random() * 0.3),
+            size: (1 - t * 0.45) * (Math.random() * 1.85 + 0.7),
+            alpha: (1 - t * 0.68) * (0.4 + Math.random() * 0.6),
+            yJitter: (Math.random() - 0.5) * 4,
+            hasBloom: Math.random() > 0.72
+          };
+        });
+
+        const haloCount = w < 640 ? 140 : 250;
+        haloParticles = Array.from({ length: haloCount }, () => {
+          const t = Math.pow(Math.random(), 1.75);
+          return {
+            angle: Math.random() * Math.PI * 2,
+            r: shadowR * (1.03 + t * 0.8),
+            speed: (0.025 + Math.random() * 0.028),
+            size: Math.random() * 1.55 + 0.5,
+            alpha: (1 - t * 0.75) * (0.35 + Math.random() * 0.65),
+            hasBloom: Math.random() > 0.78
+          };
+        });
+      }
+
+      function preparePinprick(durationMs) {
+        phase = 'pinprick';
+        phaseStart = performance.now();
+        phase._duration = durationMs;
+        uiRevealed = false;
+        wordsRevealed = false;
+        emergence = 0.03;
+        holdProgress = 0;
+        bhState.imploding = false;
+        bhState.holdProgress = 0;
+        document.body.classList.add('intro-hidden');
+        setUiImplosionFade(0);
+        if (!isAdmin) prepareHeroWordsHidden();
+
+        const dustCount = w < 640 ? 45 : 85;
+        implosionDust = Array.from({ length: dustCount }, () => {
+          const ang = Math.random() * Math.PI * 2;
+          const dist = 35 + Math.random() * Math.max(w, h) * 0.55;
+          return {
+            ang,
+            startDist: dist,
+            dist,
+            size: Math.random() * 1.6 + 0.5,
+            alpha: 0.25 + Math.random() * 0.55
+          };
+        });
+      }
+
+      function triggerBigBangFromBlackHole() {
+        phase = 'bang';
+        phaseStart = performance.now();
+        uiRevealed = false;
+        wordsRevealed = false;
+        emergence = 0.04;
+        pulse = 1;
+
+        const rect = hero.getBoundingClientRect();
+        const sx = rect.left + cx;
+        const sy = rect.top + cy;
+        bhState.screenX = sx;
+        bhState.screenY = sy;
+        bhState.burstQueue = { x: sx, y: sy };
+
+        for (let i = 0; i < activeStars.length; i++) {
+          const s = activeStars[i];
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 4 + Math.pow(Math.random(), 0.75) * 24;
+          s.x = cx + Math.cos(ang) * 8;
+          s.y = cy + Math.sin(ang) * 8;
+          s.vx = Math.cos(ang) * spd;
+          s.vy = Math.sin(ang) * spd;
+        }
+      }
+
+      function resize() {
+        const rect = hero.getBoundingClientRect();
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        w = rect.width;
+        h = rect.height;
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        if (w <= 900) {
+          shadowR = Math.max(42, Math.min(58, w * 0.11));
+          baseCx = w * 0.5;
+          baseCy = h * 0.34;
+        } else {
+          shadowR = Math.max(66, Math.min(90, w * 0.062));
+          baseCx = w * 0.25;
+          baseCy = h * 0.5;
+        }
+
+        if (cx === 0) { cx = baseCx; cy = baseCy; }
+        if (lensedField.length === 0) buildSystem();
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+
+      preparePinprick(320);
+
+      function isInsideBlackHole(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const lx = clientX - rect.left;
+        const ly = clientY - rect.top;
+        const hitR = Math.max(shadowR * 2.5, 110);
+        return Math.hypot(lx - cx, ly - cy) <= hitR;
+      }
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (phase === 'idle' || phase === 'holding') {
+          canvas.style.cursor = isHolding
+            ? 'grabbing'
+            : (isInsideBlackHole(e.clientX, e.clientY) ? 'pointer' : 'default');
+        } else {
+          canvas.style.cursor = 'default';
+        }
+      });
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (phase !== 'idle' && phase !== 'holding') return;
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        if (!isInsideBlackHole(e.clientX, e.clientY)) return;
+
+        e.preventDefault();
+        isHolding = true;
+        phase = 'holding';
+        bhState.imploding = true;
+        canvas.style.cursor = 'grabbing';
+        if (canvas.setPointerCapture) {
+          try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+        updateSpotlightAtPointer();
+      });
+
+      function releaseHold() {
+        if (!isHolding) return;
+        isHolding = false;
+        bhState.imploding = false;
+        canvas.style.cursor = 'default';
+      }
+
+      window.addEventListener('pointerup', releaseHold);
+      window.addEventListener('pointercancel', releaseHold);
+      window.addEventListener('blur', releaseHold);
+
+      function drawAccretionBackHalf(activeShadowR, tiltAngle, diskTiltY, diskAlpha) {
+        if (diskAlpha <= 0.01) return;
+        const scaleRatio = activeShadowR / shadowR;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(tiltAngle);
+        ctx.globalCompositeOperation = 'lighter';
+
+        const backGrad = ctx.createRadialGradient(0, 0, activeShadowR * 1.02, 0, 0, activeShadowR * 3.8);
+        backGrad.addColorStop(0, `rgba(255, 255, 255, ${0.52 * diskAlpha})`);
+        backGrad.addColorStop(0.28, `rgba(235, 238, 245, ${0.22 * diskAlpha})`);
+        backGrad.addColorStop(0.6, `rgba(200, 205, 215, ${0.06 * diskAlpha})`);
+        backGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+
+        ctx.save();
+        ctx.scale(1, diskTiltY);
+        ctx.fillStyle = backGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, activeShadowR * 3.8, Math.PI, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        const speedMult = 1 + holdProgress * 3.5;
+        for (let i = 0; i < diskParticles.length; i++) {
+          const p = diskParticles[i];
+          p.angle += p.speed * speedMult;
+          const sinA = Math.sin(p.angle);
+          if (sinA < 0) {
+            const cosA = Math.cos(p.angle);
+            const x = cosA * p.r * scaleRatio;
+            const y = sinA * p.r * scaleRatio * diskTiltY + p.yJitter * scaleRatio;
+            const doppler = 0.58 - cosA * 0.42;
+            const a = p.alpha * doppler * 0.8 * diskAlpha;
+
+            if (p.hasBloom) {
+              const br = p.size * 5.5 * Math.max(0.4, scaleRatio);
+              ctx.globalAlpha = a * 0.45;
+              ctx.drawImage(glowSprite, x - br, y - br, br * 2, br * 2);
+              ctx.globalAlpha = 1;
+            }
+            ctx.fillStyle = `rgba(250, 250, 255, ${a})`;
+            ctx.fillRect(x, y, p.size * 1.6, p.size * 0.85);
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawAccretionFrontHalf(activeShadowR, tiltAngle, diskTiltY, diskAlpha) {
+        if (diskAlpha <= 0.01) return;
+        const scaleRatio = activeShadowR / shadowR;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(tiltAngle);
+        ctx.globalCompositeOperation = 'lighter';
+
+        const frontHalo = ctx.createLinearGradient(-activeShadowR * 3.8, 0, activeShadowR * 3.8, 0);
+        frontHalo.addColorStop(0, 'rgba(255, 255, 255, 0)');
+        frontHalo.addColorStop(0.26, `rgba(255, 255, 255, ${0.42 * diskAlpha})`);
+        frontHalo.addColorStop(0.5, `rgba(255, 255, 255, ${0.28 * diskAlpha})`);
+        frontHalo.addColorStop(0.78, `rgba(210, 215, 225, ${0.12 * diskAlpha})`);
+        frontHalo.addColorStop(1, 'rgba(255, 255, 255, 0)');
+
+        ctx.strokeStyle = frontHalo;
+        ctx.lineWidth = Math.max(2, 10 * scaleRatio);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, activeShadowR * 2.45, activeShadowR * 2.45 * diskTiltY, 0, 0, Math.PI);
+        ctx.stroke();
+
+        const frontCore = ctx.createLinearGradient(-activeShadowR * 3.6, 0, activeShadowR * 3.6, 0);
+        frontCore.addColorStop(0, 'rgba(255, 255, 255, 0)');
+        frontCore.addColorStop(0.28, `rgba(255, 255, 255, ${0.85 * diskAlpha})`);
+        frontCore.addColorStop(0.5, `rgba(255, 255, 255, ${0.58 * diskAlpha})`);
+        frontCore.addColorStop(0.78, `rgba(210, 215, 225, ${0.22 * diskAlpha})`);
+        frontCore.addColorStop(1, 'rgba(255, 255, 255, 0)');
+
+        ctx.strokeStyle = frontCore;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, activeShadowR * 3.1, activeShadowR * 3.1 * diskTiltY, 0, 0, Math.PI);
+        ctx.stroke();
+
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, activeShadowR * 1.95, activeShadowR * 1.95 * diskTiltY, 0, 0, Math.PI);
+        ctx.stroke();
+
+        for (let i = 0; i < diskParticles.length; i++) {
+          const p = diskParticles[i];
+          const sinA = Math.sin(p.angle);
+          if (sinA >= 0) {
+            const cosA = Math.cos(p.angle);
+            const x = cosA * p.r * scaleRatio;
+            const y = sinA * p.r * scaleRatio * diskTiltY + p.yJitter * scaleRatio;
+            const doppler = 0.65 - cosA * 0.48;
+            const a = Math.min(1, p.alpha * doppler * 1.2 * diskAlpha);
+
+            if (p.hasBloom) {
+              const br = p.size * 6 * Math.max(0.4, scaleRatio);
+              ctx.globalAlpha = a * 0.55;
+              ctx.drawImage(glowSprite, x - br, y - br, br * 2, br * 2);
+              ctx.globalAlpha = 1;
+            }
+            ctx.fillStyle = `rgba(255, 255, 255, ${a})`;
+            ctx.fillRect(x, y, p.size * 1.9, p.size * 0.9);
+          }
+        }
+        ctx.restore();
+      }
+
+      function animate(t) {
+        const dt = Math.min(0.05, (t - lastFrameTime) / 1000);
+        lastFrameTime = t;
+
+        if (!document.hidden) {
+          const heroRect = hero.getBoundingClientRect();
+
+          const driftTime = t * 0.001;
+          const driftRangeX = w < 640 ? 12 : 28;
+          const driftRangeY = w < 640 ? 10 : 18;
+          let targetCx = baseCx + Math.sin(driftTime * 0.34) * driftRangeX + Math.cos(driftTime * 0.19) * (driftRangeX * 0.45);
+          let targetCy = baseCy + Math.cos(driftTime * 0.27) * driftRangeY + Math.sin(driftTime * 0.15) * (driftRangeY * 0.45);
+
+          if (phase === 'holding' && holdProgress > 0.35) {
+            const j = (holdProgress - 0.35) * 5.5;
+            targetCx += (Math.random() - 0.5) * j;
+            targetCy += (Math.random() - 0.5) * j;
+          }
+
+          cx = targetCx;
+          cy = targetCy;
+          bhState.screenX = heroRect.left + cx;
+          bhState.screenY = heroRect.top + cy;
+
+          if (phase === 'holding') {
+            if (isHolding) {
+              holdProgress = Math.min(1, holdProgress + dt * 0.72);
+              bhState.holdProgress = holdProgress;
+              emergence = Math.max(0.03, 1 - Math.pow(holdProgress, 1.35) * 0.97);
+              setUiImplosionFade(holdProgress);
+
+              if (holdProgress >= 1) {
+                isHolding = false;
+                canvas.style.cursor = 'default';
+                preparePinprick(180);
+              }
+            } else {
+              holdProgress = Math.max(0, holdProgress - dt * 1.9);
+              bhState.holdProgress = holdProgress;
+              emergence = 1 - Math.pow(holdProgress, 1.35) * 0.97;
+              setUiImplosionFade(holdProgress);
+
+              if (holdProgress <= 0.001) {
+                holdProgress = 0;
+                bhState.holdProgress = 0;
+                emergence = 1;
+                phase = 'idle';
+                setUiImplosionFade(0);
+              }
+            }
+          }
+
+          ctx.clearRect(0, 0, w, h);
+
+          if (phase === 'pinprick') {
+            const elapsed = t - phaseStart;
+            const dur = phase._duration || 320;
+            const p = Math.min(1, elapsed / dur);
+            const accel = Math.pow(p, 2.2);
+
+            bhState.shakeX = 0;
+            bhState.shakeY = 0;
+            canvas.style.transform = '';
+
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+
+            for (let i = 0; i < implosionDust.length; i++) {
+              const d = implosionDust[i];
+              const prevDist = d.dist;
+              d.dist = d.startDist * (1 - accel * 0.97);
+              const sx1 = cx + Math.cos(d.ang) * prevDist;
+              const sy1 = cy + Math.sin(d.ang) * prevDist;
+              const sx2 = cx + Math.cos(d.ang) * d.dist;
+              const sy2 = cy + Math.sin(d.ang) * d.dist;
+
+              ctx.strokeStyle = `rgba(235, 238, 245, ${d.alpha * (0.45 + p * 0.55)})`;
+              ctx.lineWidth = d.size;
+              ctx.beginPath();
+              ctx.moveTo(sx1, sy1);
+              ctx.lineTo(sx2, sy2);
+              ctx.stroke();
+            }
+
+            const tension = Math.max(0, (p - 0.4) / 0.6);
+            const jx = cx + (Math.random() - 0.5) * 3.5 * tension;
+            const jy = cy + (Math.random() - 0.5) * 3.5 * tension;
+            const pinR = (26 + p * 38) * (1 - tension * 0.4);
+
+            ctx.globalAlpha = 0.65 + p * 0.35;
+            ctx.drawImage(glowSprite, jx - pinR, jy - pinR, pinR * 2, pinR * 2);
+            ctx.globalAlpha = 1;
+
+            if (p > 0.6) {
+              const spikeW = (1 - (p - 0.6) / 0.4) * 140 + 40;
+              const spikeGrad = ctx.createLinearGradient(jx - spikeW, jy, jx + spikeW, jy);
+              spikeGrad.addColorStop(0, 'rgba(255,255,255,0)');
+              spikeGrad.addColorStop(0.5, `rgba(255,255,255,${0.9 * tension})`);
+              spikeGrad.addColorStop(1, 'rgba(255,255,255,0)');
+              ctx.strokeStyle = spikeGrad;
+              ctx.lineWidth = 1.6;
+              ctx.beginPath();
+              ctx.moveTo(jx - spikeW, jy);
+              ctx.lineTo(jx + spikeW, jy);
+              ctx.stroke();
+            }
+
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(jx, jy, Math.max(1.4, 4.4 - tension * 2.4), 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            if (p >= 1) {
+              triggerBigBangFromBlackHole();
+            }
+
+            requestAnimationFrame(animate);
+            return;
+          }
+
+          if (phase === 'bang') {
+            const bangElapsed = t - phaseStart;
+            const BANG_DUR = 1350;
+            const expT = Math.min(1, bangElapsed / BANG_DUR);
+
+            if (bangElapsed < 380) {
+              const shakeFade = Math.pow(1 - bangElapsed / 380, 1.6);
+              const mag = 7.5 * shakeFade;
+              bhState.shakeX = (Math.random() - 0.5) * 2 * mag;
+              bhState.shakeY = (Math.random() - 0.5) * 2 * mag;
+              canvas.style.transform = `translate(${bhState.shakeX.toFixed(1)}px, ${bhState.shakeY.toFixed(1)}px)`;
+            } else {
+              bhState.shakeX = 0;
+              bhState.shakeY = 0;
+              canvas.style.transform = '';
+            }
+
+            if (!wordsRevealed && bangElapsed >= 260) {
+              wordsRevealed = true;
+              if (!isAdmin) triggerHeroWordsReveal();
+            }
+
+            if (!uiRevealed && bangElapsed >= 650) {
+              uiRevealed = true;
+              document.body.classList.remove('intro-hidden');
+            }
+
+            emergence += (1 - emergence) * 0.085;
+            if (expT >= 1) {
+              emergence = 1;
+              phase = 'idle';
+              bhState.shakeX = 0;
+              bhState.shakeY = 0;
+              canvas.style.transform = '';
+            }
+          } else if (phase === 'idle') {
+            if (emergence < 1) {
+              emergence += (1 - emergence) * 0.09;
+              if (emergence > 0.995) emergence = 1;
+            }
+            bhState.shakeX = 0;
+            bhState.shakeY = 0;
+            canvas.style.transform = '';
+          }
+
+          pulse *= 0.92;
+
+          const activeShadowR = Math.max(2.5, shadowR * emergence + pulse * 4);
+          const einsteinK = activeShadowR * activeShadowR * 1.25;
+          const tiltAngle = 0.15 + Math.sin(driftTime * 0.2) * 0.025;
+          const diskTiltY = 0.21;
+          const glowScale = phase === 'holding' ? Math.min(1.5, 0.35 + (1 - holdProgress * 0.65)) : emergence;
+          const diskAlpha = phase === 'bang' ? Math.max(0, (emergence - 0.22) / 0.78) : glowScale;
+
+          // 1. Gravitational Lensing of Background Stars
+          for (let i = 0; i < lensedField.length; i++) {
+            const st = lensedField[i];
+            if (phase === 'holding' && holdProgress > 0.05) {
+              const dx = cx - st.x;
+              const dy = cy - st.y;
+              const d = Math.max(Math.hypot(dx, dy), 8);
+              const pull = (1.2 + holdProgress * 9);
+              st.x += (dx / d) * pull;
+              st.y += (dy / d) * pull;
+              if (d < activeShadowR + 6) {
+                st.x = Math.random() * w;
+                st.y = Math.random() > 0.5 ? -10 : h + 10;
+              }
+            } else {
+              st.x += st.vx;
+              st.y += st.vy;
+              if (st.x < -20) st.x = w + 20;
+              if (st.x > w + 20) st.x = -20;
+              if (st.y < -20) st.y = h + 20;
+              if (st.y > h + 20) st.y = -20;
+            }
+
+            const dx = st.x - cx;
+            const dy = st.y - cy;
+            const r = Math.max(Math.hypot(dx, dy), 0.5);
+            const theta = Math.atan2(dy, dx);
+
+            const rApparent = 0.5 * (r + Math.sqrt(r * r + 4 * einsteinK));
+            const stretch = Math.max(0, (activeShadowR * 2.5 - r) / (activeShadowR * 2.5));
+            const twinkle = 0.75 + 0.25 * Math.sin(t * 0.002 + st.phase);
+            const alpha = Math.min(1, st.alpha * twinkle * (1 + stretch * 0.75));
+
+            if (stretch > 0.08) {
+              const arcSpan = Math.min(0.68, stretch * 0.45 + 0.02);
+              ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
+              ctx.lineWidth = st.size * (0.95 + stretch * 0.6);
+              ctx.beginPath();
+              ctx.arc(cx, cy, rApparent, theta - arcSpan * 0.5, theta + arcSpan * 0.5);
+              ctx.stroke();
+
+              if (r < activeShadowR * 1.95) {
+                const r2 = activeShadowR * (1.03 + 0.14 * (r / (activeShadowR * 1.95)));
+                const secAlpha = alpha * (1 - r / (activeShadowR * 1.95)) * 0.8;
+                ctx.strokeStyle = `rgba(240, 244, 250, ${secAlpha})`;
+                ctx.lineWidth = st.size * 0.9;
+                ctx.beginPath();
+                ctx.arc(cx, cy, r2, theta + Math.PI - arcSpan * 0.38, theta + Math.PI + arcSpan * 0.38);
+                ctx.stroke();
+              }
+            } else {
+              const lx = cx + Math.cos(theta) * rApparent;
+              const ly = cy + Math.sin(theta) * rApparent;
+              ctx.fillStyle = `rgba(244, 244, 246, ${alpha})`;
+              ctx.fillRect(lx, ly, st.size, st.size);
+            }
+          }
+
+          // 2. Dynamic Nearby Stars
+          for (let i = activeStars.length - 1; i >= 0; i--) {
+            const s = activeStars[i];
+            const dx = cx - s.x;
+            const dy = cy - s.y;
+            const dist = Math.hypot(dx, dy);
+            const safeDist = Math.max(dist, 10);
+            const nx = dx / safeDist;
+            const ny = dy / safeDist;
+
+            if (phase === 'holding' && holdProgress > 0.02) {
+              const suck = (0.7 + holdProgress * 3.8);
+              s.vx = s.vx * 0.9 + nx * suck;
+              s.vy = s.vy * 0.9 + ny * suck;
+            } else if (phase === 'bang') {
+              s.vx *= 0.965;
+              s.vy *= 0.965;
+            } else {
+              const grav = (700 * emergence) / (safeDist * safeDist + 1300);
+              s.vx += nx * grav * 1.4;
+              s.vy += ny * grav * 1.4;
+
+              if (dist < activeShadowR * 4.5) {
+                const swirl = (1 - dist / (activeShadowR * 4.5)) * 0.085;
+                s.vx += -ny * swirl;
+                s.vy += nx * swirl;
+              }
+            }
+
+            const maxSpd = phase === 'bang' ? 28 : (phase === 'holding' ? 22 : 10.5);
+            const speed = Math.hypot(s.vx, s.vy);
+            if (speed > maxSpd) {
+              s.vx = (s.vx / speed) * maxSpd;
+              s.vy = (s.vy / speed) * maxSpd;
+            }
+
+            s.x += s.vx;
+            s.y += s.vy;
+
+            if (phase !== 'bang' && dist < Math.max(6, activeShadowR * 0.96)) {
+              pulse = Math.min(0.65, pulse + 0.12);
+              activeStars[i] = spawnActiveStar(true);
+              continue;
+            }
+
+            if (s.x < -140 || s.x > w + 140 || s.y < -140 || s.y > h + 140) {
+              activeStars[i] = spawnActiveStar(true);
+              continue;
+            }
+
+            const prox = Math.max(0, 1 - (dist - activeShadowR) / (activeShadowR * 4));
+            const alpha = Math.min(0.98, s.alpha + prox * 0.58);
+            const streak = phase === 'holding'
+              ? 1.5 + holdProgress * 3.5
+              : (phase === 'bang' ? 2.4 : 1 + prox * 4.6);
+
+            if (prox > 0.35 || phase === 'bang') {
+              const br = s.size * (3 + prox * 4);
+              ctx.save();
+              ctx.globalCompositeOperation = 'lighter';
+              ctx.globalAlpha = (phase === 'bang' ? 0.35 : prox * 0.45);
+              ctx.drawImage(glowSprite, s.x - br, s.y - br, br * 2, br * 2);
+              ctx.restore();
+            }
+
+            ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
+            ctx.lineWidth = s.size * (0.85 + prox * 0.65);
+            ctx.beginPath();
+            ctx.moveTo(s.x - s.vx * streak, s.y - s.vy * streak);
+            ctx.lineTo(s.x, s.y);
+            ctx.stroke();
+          }
+
+          // 3. Deep Atmospheric Volumetric Glow & Bloom
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+
+          const wideBloom = ctx.createRadialGradient(cx, cy, activeShadowR * 0.8, cx, cy, activeShadowR * 5.2);
+          wideBloom.addColorStop(0, `rgba(255, 255, 255, ${0.26 * glowScale})`);
+          wideBloom.addColorStop(0.28, `rgba(235, 238, 245, ${0.11 * glowScale})`);
+          wideBloom.addColorStop(0.6, `rgba(210, 215, 225, ${0.035 * glowScale})`);
+          wideBloom.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          ctx.fillStyle = wideBloom;
+          ctx.beginPath();
+          ctx.arc(cx, cy, activeShadowR * 5.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          const haloGlow = ctx.createRadialGradient(cx, cy, activeShadowR * 0.9, cx, cy, activeShadowR * 2.25);
+          haloGlow.addColorStop(0, `rgba(255, 255, 255, ${0.95 * glowScale})`);
+          haloGlow.addColorStop(0.18, `rgba(255, 255, 255, ${0.58 * glowScale})`);
+          haloGlow.addColorStop(0.45, `rgba(225, 230, 240, ${0.22 * glowScale})`);
+          haloGlow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          ctx.fillStyle = haloGlow;
+          ctx.beginPath();
+          ctx.arc(cx, cy, activeShadowR * 2.25, 0, Math.PI * 2);
+          ctx.fill();
+
+          const scaleRatio = activeShadowR / shadowR;
+          const haloSpeedMult = 1 + holdProgress * 3.5;
+          ctx.translate(cx, cy);
+          ctx.rotate(tiltAngle);
+          for (let i = 0; i < haloParticles.length; i++) {
+            const hp = haloParticles[i];
+            hp.angle += hp.speed * haloSpeedMult;
+            const hx = Math.cos(hp.angle) * hp.r * scaleRatio;
+            const hy = Math.sin(hp.angle) * hp.r * scaleRatio;
+            const doppler = 0.72 - Math.cos(hp.angle) * 0.35;
+            const a = hp.alpha * doppler * diskAlpha;
+
+            if (hp.hasBloom && a > 0.01) {
+              const br = hp.size * 5 * Math.max(0.4, scaleRatio);
+              ctx.globalAlpha = a * 0.55;
+              ctx.drawImage(glowSprite, hx - br, hy - br, br * 2, br * 2);
+              ctx.globalAlpha = 1;
+            }
+            if (a > 0.01) {
+              ctx.fillStyle = `rgba(255, 255, 255, ${a})`;
+              ctx.fillRect(hx, hy, hp.size, hp.size);
+            }
+          }
+          ctx.restore();
+
+          // 4. Back Half of Foreground Accretion Disk
+          drawAccretionBackHalf(activeShadowR, tiltAngle, diskTiltY, diskAlpha);
+
+          // 5. Pitch-Black Event Horizon Shadow + Blazing Photon Sphere Rim
+          ctx.fillStyle = '#000000';
+          ctx.beginPath();
+          ctx.arc(cx, cy, activeShadowR, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.shadowColor = 'rgba(255, 255, 255, 0.95)';
+          ctx.shadowBlur = 22 + holdProgress * 18;
+          ctx.strokeStyle = `rgba(255, 255, 255, ${Math.min(1, (0.88 + pulse * 0.12 + holdProgress * 0.25) * glowScale)})`;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(cx, cy, activeShadowR + 0.6, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.shadowBlur = 10;
+          ctx.strokeStyle = `rgba(255, 255, 255, ${0.35 * glowScale})`;
+          ctx.lineWidth = 0.9;
+          ctx.beginPath();
+          ctx.arc(cx, cy, activeShadowR * 1.14, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+
+          // 6. Front Half of Foreground Accretion Disk
+          drawAccretionFrontHalf(activeShadowR, tiltAngle, diskTiltY, diskAlpha);
+        }
+        requestAnimationFrame(animate);
+      }
+      requestAnimationFrame(animate);
+    }
+
+    // 4. Whole-Site Interactive UI (Scroll Progress, Scroll Reveal)
+    const scrollProgress = document.getElementById('scroll-progress');
+    window.addEventListener('scroll', () => {
+      if (scrollProgress) {
+        const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = maxScroll > 0 ? (window.scrollY / maxScroll) * 100 : 0;
+        scrollProgress.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+      }
+      updateSpotlightAtPointer();
+    }, { passive: true });
+
+    function initScrollReveals() {
+      const items = document.querySelectorAll('.reveal');
+      if (!('IntersectionObserver' in window)) {
+        items.forEach((el) => el.classList.add('visible'));
+        return;
+      }
+      const obs = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+            obs.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.12 });
+      items.forEach((el) => obs.observe(el));
+    }
+    initScrollReveals();
+
+    // 5. Smooth Copy Buttons (Discord & Email) with file:// fallback
+    function copyTextSafe(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+      }
+      return fallbackCopy(text);
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      ta.remove();
+      return Promise.resolve();
+    }
+
+    function smoothLabelSwap(btn, labelEl, nextText) {
+      clearTimeout(btn._swapTimer);
+      labelEl.classList.add('swapping');
+      btn._swapTimer = setTimeout(() => {
+        labelEl.textContent = nextText;
+        labelEl.classList.remove('swapping');
+      }, 140);
+    }
+
+    document.addEventListener('click', (e) => {
+      const copyBtn = e.target.closest('.copy-btn');
+      if (!copyBtn) return;
+
+      if (document.body.classList.contains('admin-mode')) {
+        openInspector(copyBtn, 'copy');
+        return;
+      }
+
+      const labelEl = copyBtn.querySelector('.btn-label');
+      if (!labelEl) return;
+
+      const value = copyBtn.getAttribute('data-copy') || labelEl.textContent.trim();
+      if (!copyBtn.dataset.origLabel) {
+        copyBtn.dataset.origLabel = labelEl.textContent;
+      }
+
+      copyTextSafe(value).then(() => {
+        clearTimeout(copyBtn._resetTimer);
+        copyBtn.style.minWidth = `${copyBtn.offsetWidth}px`;
+        copyBtn.classList.add('is-copied');
+        smoothLabelSwap(copyBtn, labelEl, 'Copied!');
+
+        copyBtn._resetTimer = setTimeout(() => {
+          copyBtn.classList.remove('is-copied');
+          smoothLabelSwap(copyBtn, labelEl, copyBtn.dataset.origLabel);
+          setTimeout(() => {
+            copyBtn.style.minWidth = '';
+            delete copyBtn.dataset.origLabel;
+          }, 220);
+        }, 1600);
+      });
+    });
+
+    // 6. Admin Auth, Inline Editing, Link/Media Inspector, Save & Export
+    const adminModal = document.getElementById('admin-modal');
+    const adminPassInput = document.getElementById('admin-pass-input');
+    const adminError = document.getElementById('admin-error');
+    const adminStatusMsg = document.getElementById('admin-status-msg');
+    const linkInspector = document.getElementById('link-inspector');
+    const inspectorLabel = document.getElementById('inspector-label');
+    const inspectorInput = document.getElementById('inspector-input');
+    const mediaModal = document.getElementById('media-modal');
+    const mediaUrlInput = document.getElementById('media-url-input');
+    const mediaFileInput = document.getElementById('media-file-input');
+
+    let isAdmin = false;
+    let inspectedEl = null;
+    let inspectedType = null;
+    let activeMediaCard = null;
+
+    initBlackHole();
+
+    function setStatus(msg) {
+      adminStatusMsg.textContent = msg;
+    }
+
+    document.addEventListener('paste', (e) => {
+      if (!isAdmin) return;
+      const target = e.target.closest('[data-edit]');
+      if (!target) return;
+      e.preventDefault();
+      const text = (e.clipboardData || window.clipboardData).getData('text/plain');
+      document.execCommand('insertText', false, text);
+    });
+
+    function applyEditableState(enable) {
+      document.querySelectorAll('[data-edit]').forEach((el) => {
+        if (enable) {
+          el.setAttribute('contenteditable', 'true');
+          el.setAttribute('spellcheck', 'false');
+        } else {
+          el.removeAttribute('contenteditable');
+          el.removeAttribute('spellcheck');
+        }
+      });
+    }
+
+    function enterAdminMode() {
+      isAdmin = true;
+      unwrapHeroWords();
+      const ruleEl = document.getElementById('hero-rule');
+      if (ruleEl) ruleEl.classList.add('visible');
+      document.body.classList.add('admin-mode');
+      applyEditableState(true);
+      adminModal.classList.remove('open');
+      adminPassInput.value = '';
+      adminError.textContent = '';
+      setStatus('Click text to edit // Click links or copy buttons to edit target');
+    }
+
+    function exitAdminMode() {
+      isAdmin = false;
+      document.body.classList.remove('admin-mode');
+      applyEditableState(false);
+      linkInspector.style.display = 'none';
+      inspectedEl = null;
+    }
+
+    function openInspector(el, type) {
+      inspectedEl = el;
+      inspectedType = type;
+      linkInspector.style.display = 'flex';
+      if (type === 'href') {
+        inspectorLabel.textContent = 'HREF:';
+        inspectorInput.value = el.getAttribute('href') || '';
+      } else if (type === 'copy') {
+        inspectorLabel.textContent = `${el.getAttribute('data-copy-type') || 'COPY'}:`;
+        inspectorInput.value = el.getAttribute('data-copy') || '';
+      } else if (type === 'title') {
+        inspectorLabel.textContent = 'TITLE:';
+        inspectorInput.value = document.title;
+      }
+      inspectorInput.focus();
+    }
+
+    inspectorInput.addEventListener('input', () => {
+      if (!inspectedEl && inspectedType !== 'title') return;
+      if (inspectedType === 'href') {
+        inspectedEl.setAttribute('href', inspectorInput.value);
+      } else if (inspectedType === 'copy') {
+        inspectedEl.setAttribute('data-copy', inspectorInput.value);
+        const lbl = inspectedEl.querySelector('.btn-label');
+        if (lbl) lbl.textContent = inspectorInput.value;
+      } else if (inspectedType === 'title') {
+        document.title = inspectorInput.value;
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      const trigger = e.target.closest('#admin-trigger');
+      if (trigger) {
+        if (isAdmin) {
+          exitAdminMode();
+        } else {
+          adminError.textContent = '';
+          adminModal.classList.add('open');
+          setTimeout(() => adminPassInput.focus(), 40);
+        }
+        return;
+      }
+
+      if (!isAdmin) return;
+
+      const anchor = e.target.closest('header a, main a, footer a');
+      if (anchor) {
+        e.preventDefault();
+        openInspector(anchor, 'href');
+        return;
+      }
+
+      const actionBtn = e.target.closest('[data-action]');
+      if (actionBtn) {
+        const action = actionBtn.getAttribute('data-action');
+        const card = actionBtn.closest('.project-card');
+
+        if (action === 'toggle-featured' && card) {
+          card.classList.toggle('featured');
+          setStatus('Toggled card size');
+        } else if (action === 'delete-card' && card) {
+          if (confirm('Delete this project card?')) {
+            card.remove();
+            setStatus('Project card removed');
+          }
+        } else if (action === 'add-tag') {
+          const row = actionBtn.closest('.tag-row');
+          const tag = document.createElement('span');
+          tag.className = 'tag';
+          tag.setAttribute('data-edit', '');
+          tag.setAttribute('contenteditable', 'true');
+          tag.textContent = 'New Tag';
+          row.insertBefore(tag, actionBtn);
+          tag.focus();
+          setStatus('Added tag');
+        } else if (action === 'remove-tag') {
+          const row = actionBtn.closest('.tag-row');
+          const tags = row.querySelectorAll('.tag');
+          if (tags.length > 0) {
+            tags[tags.length - 1].remove();
+            setStatus('Removed last tag');
+          }
+        } else if (action === 'edit-media' && card) {
+          activeMediaCard = card;
+          const existing = card.querySelector('.project-media img, .project-media video');
+          mediaUrlInput.value = existing ? existing.getAttribute('src') : '';
+          mediaFileInput.value = '';
+          mediaModal.classList.add('open');
+        }
+        return;
+      }
+
+      if (e.target.closest('#add-project-btn')) {
+        const grid = document.getElementById('projects-grid');
+        const article = document.createElement('article');
+        article.className = 'project-card spotlight-card reveal visible';
+        article.innerHTML = `
+          <div class="card-admin-controls admin-only">
+            <button type="button" class="mini-admin-btn" data-action="edit-media">Media</button>
+            <button type="button" class="mini-admin-btn" data-action="toggle-featured">Size</button>
+            <button type="button" class="mini-admin-btn danger" data-action="delete-card">Del</button>
+          </div>
+          <div class="project-media">
+            <div class="media-placeholder"><span>[ SCREENSHOT / GIF ]</span></div>
+            <span class="media-badge" data-edit>Prototype</span>
+          </div>
+          <div class="project-body">
+            <div>
+              <div class="project-meta">
+                <span data-edit>NEW PROJECT</span>
+                <span data-edit>2026</span>
+              </div>
+              <h3 class="project-title" data-edit>[New Game Title]</h3>
+              <p class="project-desc" data-edit>Short description of mechanics, systems, or tools built in Unity.</p>
+            </div>
+            <div>
+              <div class="tag-row" style="margin-bottom: 16px;">
+                <span class="tag" data-edit>Unity</span>
+                <span class="tag" data-edit>C#</span>
+                <button type="button" class="tag-admin-btn admin-only" data-action="add-tag">+ Tag</button>
+                <button type="button" class="tag-admin-btn admin-only" data-action="remove-tag">- Tag</button>
+              </div>
+              <div class="project-links">
+                <a href="#" data-edit>Play Build &nearr;</a>
+                <a href="#" data-edit>Repo &nearr;</a>
+              </div>
+            </div>
+          </div>
+        `;
+        grid.appendChild(article);
+        applyEditableState(true);
+        setStatus('Added new project card');
+      }
+    });
+
+    document.getElementById('admin-login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (adminPassInput.value === ADMIN_PASS) {
+        enterAdminMode();
+      } else {
+        adminError.textContent = 'INVALID PASSCODE';
+        adminPassInput.select();
+      }
+    });
+
+    document.getElementById('close-admin-modal').addEventListener('click', () => adminModal.classList.remove('open'));
+    document.getElementById('cancel-admin-modal').addEventListener('click', () => adminModal.classList.remove('open'));
+
+    function setCardMedia(card, src) {
+      const mediaBox = card.querySelector('.project-media');
+      const badge = mediaBox.querySelector('.media-badge');
+      const existingMedia = mediaBox.querySelector('img, video, .media-placeholder');
+      if (existingMedia) existingMedia.remove();
+
+      const lower = src.toLowerCase();
+      let el;
+      if (lower.endsWith('.mp4') || lower.endsWith('.webm') || src.startsWith('data:video/')) {
+        el = document.createElement('video');
+        el.src = src;
+        el.autoplay = true;
+        el.loop = true;
+        el.muted = true;
+        el.playsInline = true;
+      } else {
+        el = document.createElement('img');
+        el.src = src;
+        el.alt = 'Project Media';
+      }
+      mediaBox.insertBefore(el, badge || null);
+    }
+
+    document.getElementById('media-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!activeMediaCard) return;
+      const file = mediaFileInput.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          setCardMedia(activeMediaCard, reader.result);
+          mediaModal.classList.remove('open');
+          setStatus('Applied uploaded media');
+        };
+        reader.readAsDataURL(file);
+      } else if (mediaUrlInput.value.trim()) {
+        setCardMedia(activeMediaCard, mediaUrlInput.value.trim());
+        mediaModal.classList.remove('open');
+        setStatus('Updated project media URL');
+      }
+    });
+
+    document.getElementById('clear-media-btn').addEventListener('click', () => {
+      if (!activeMediaCard) return;
+      const mediaBox = activeMediaCard.querySelector('.project-media');
+      const badge = mediaBox.querySelector('.media-badge');
+      const existing = mediaBox.querySelector('img, video, .media-placeholder');
+      if (existing) existing.remove();
+      const ph = document.createElement('div');
+      ph.className = 'media-placeholder';
+      ph.innerHTML = '<span>[ SCREENSHOT / GIF ]</span>';
+      mediaBox.insertBefore(ph, badge || null);
+      mediaModal.classList.remove('open');
+      setStatus('Restored media placeholder');
+    });
+
+    document.getElementById('close-media-modal').addEventListener('click', () => mediaModal.classList.remove('open'));
+
+    function getCleanSectionHTML(id) {
+      const clone = document.getElementById(id).cloneNode(true);
+      clone.querySelectorAll('[contenteditable]').forEach((el) => {
+        el.removeAttribute('contenteditable');
+        el.removeAttribute('spellcheck');
+      });
+      clone.querySelectorAll('.reveal').forEach((el) => el.classList.remove('visible'));
+      clone.querySelectorAll('.is-spotlight-active').forEach((el) => el.classList.remove('is-spotlight-active'));
+      clone.querySelectorAll('#hero-title, #hero-subtitle').forEach((el) => {
+        if (el.querySelector('.wb-word, .wb-char')) {
+          el.textContent = el.textContent.replace(/\s+/g, ' ').trim();
+        }
+      });
+      const rule = clone.querySelector('#hero-rule');
+      if (rule) {
+        rule.classList.remove('visible');
+        rule.style.opacity = '';
+        rule.style.transform = '';
+      }
+      clone.querySelectorAll('header, section, footer').forEach((el) => {
+        el.style.opacity = '';
+        el.style.transform = '';
+      });
+      return clone.innerHTML;
+    }
+
+    document.getElementById('edit-title-btn').addEventListener('click', () => {
+      openInspector(null, 'title');
+    });
+
+    document.getElementById('save-local-btn').addEventListener('click', () => {
+      const payload = {
+        title: document.title,
+        header: getCleanSectionHTML('site-header'),
+        main: getCleanSectionHTML('site-main'),
+        footer: getCleanSectionHTML('site-footer')
+      };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        setStatus('Saved to browser storage!');
+      } catch (err) {
+        alert('Save failed (likely large uploaded image exceeding localStorage limit). Use image URLs/paths or Export HTML directly.');
+      }
+    });
+
+    document.getElementById('export-html-btn').addEventListener('click', () => {
+      const clone = document.documentElement.cloneNode(true);
+      const cloneBody = clone.querySelector('body');
+      cloneBody.classList.remove('admin-mode', 'imploding-ui');
+      cloneBody.classList.add('intro-hidden');
+      cloneBody.style.paddingBottom = '';
+
+      clone.querySelectorAll('[contenteditable]').forEach((el) => {
+        el.removeAttribute('contenteditable');
+        el.removeAttribute('spellcheck');
+      });
+      clone.querySelectorAll('.reveal').forEach((el) => el.classList.remove('visible'));
+      clone.querySelectorAll('.is-spotlight-active').forEach((el) => el.classList.remove('is-spotlight-active'));
+      clone.querySelectorAll('#hero-title, #hero-subtitle').forEach((el) => {
+        if (el.querySelector('.wb-word, .wb-char')) {
+          el.textContent = el.textContent.replace(/\s+/g, ' ').trim();
+        }
+      });
+      const rule = clone.querySelector('#hero-rule');
+      if (rule) {
+        rule.classList.remove('visible');
+        rule.style.opacity = '';
+        rule.style.transform = '';
+      }
+
+      clone.querySelectorAll('header, section, footer').forEach((el) => {
+        el.style.opacity = '';
+        el.style.transform = '';
+        el.style.borderBottomColor = '';
+      });
+      clone.querySelectorAll('.admin-modal-backdrop').forEach((m) => m.classList.remove('open'));
+
+      const inspector = clone.querySelector('#link-inspector');
+      if (inspector) inspector.style.display = 'none';
+
+      const htmlString = '<!DOCTYPE html>\n' + clone.outerHTML;
+      const blob = new Blob([htmlString], { type: 'text/html' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'index.html';
+      a.click();
+      URL.revokeObjectURL(url);
+      setStatus('Exported clean index.html');
+    });
+
+    document.getElementById('reset-local-btn').addEventListener('click', () => {
+      if (confirm('Discard saved browser edits and reload original HTML?')) {
+        localStorage.removeItem(STORAGE_KEY);
+        location.reload();
+      }
+    });
+
+    document.getElementById('exit-admin-btn').addEventListener('click', exitAdminMode);
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        adminModal.classList.remove('open');
+        mediaModal.classList.remove('open');
+      }
+    });
+  </script>
+
+</body></html>
