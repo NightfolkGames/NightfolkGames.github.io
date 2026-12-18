@@ -90,7 +90,7 @@
       transition: none;
     }
 
-    /* Global Mouse-Reactive & Unclipped Big-Bang Starfield Canvas */
+    /* Global Mouse & Touch Reactive Starfield Canvas */
     #bg-stars {
       position: fixed;
       inset: 0;
@@ -98,7 +98,6 @@
       height: 100%;
       z-index: 0;
       pointer-events: none;
-      will-change: transform;
       transform: translateZ(0);
     }
 
@@ -181,7 +180,6 @@
       display: block;
       z-index: 1;
       touch-action: pan-y;
-      will-change: transform;
       transform: translateZ(0);
     }
 
@@ -230,19 +228,16 @@
     .wb-word {
       display: inline-block;
       opacity: 0;
-      filter: blur(5px);
-      transform: translateY(7px);
+      transform: translate3d(0, 7px, 0) scale(0.96);
       transition:
-        opacity 0.38s cubic-bezier(0.16, 1, 0.3, 1),
-        filter 0.44s cubic-bezier(0.16, 1, 0.3, 1),
-        transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        opacity 0.36s cubic-bezier(0.16, 1, 0.3, 1),
+        transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .wb-char.in,
     .wb-word.in {
       opacity: 1;
-      filter: blur(0px);
-      transform: translateY(0);
+      transform: translate3d(0, 0, 0) scale(1);
     }
 
     .btn {
@@ -436,7 +431,11 @@
       height: 100%;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.25s ease;
+      transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .project-media.has-multi .media-slide {
+      will-change: opacity;
     }
 
     .media-slide.active {
@@ -452,38 +451,52 @@
       display: block;
     }
 
+    /* Sleek, minimal, non-bulky slide arrows */
     .media-nav-btn {
       position: absolute;
       top: 50%;
       transform: translateY(-50%);
       z-index: 5;
-      width: 32px;
-      height: 32px;
-      border-radius: 6px;
-      border: 1px solid var(--border-strong);
-      background: rgba(5, 5, 7, 0.78);
-      color: var(--text);
+      width: 26px;
+      height: 44px;
+      border: none;
+      border-radius: 4px;
+      background: rgba(5, 5, 7, 0.36);
+      color: rgba(255, 255, 255, 0.78);
       font-family: var(--font-mono);
-      font-size: 16px;
+      font-size: 18px;
       line-height: 1;
       display: none;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: border-color 0.15s ease, background-color 0.15s ease;
+      opacity: 0;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
+      transition: opacity 0.2s ease, background-color 0.2s ease, color 0.2s ease;
     }
 
     .project-media.has-multi .media-nav-btn {
       display: inline-flex;
     }
 
-    .media-nav-btn:hover {
-      border-color: var(--accent);
-      background: rgba(5, 5, 7, 0.96);
+    .project-media.has-multi:hover .media-nav-btn,
+    .media-nav-btn:focus-visible {
+      opacity: 1;
     }
 
-    .media-nav-btn.prev { left: 10px; }
-    .media-nav-btn.next { right: 10px; }
+    @media (hover: none) {
+      .project-media.has-multi .media-nav-btn {
+        opacity: 0.62;
+      }
+    }
+
+    .media-nav-btn:hover {
+      background: rgba(5, 5, 7, 0.72);
+      color: #ffffff;
+    }
+
+    .media-nav-btn.prev { left: 6px; }
+    .media-nav-btn.next { right: 6px; }
 
     .media-dots {
       position: absolute;
@@ -495,8 +508,7 @@
       gap: 6px;
       padding: 4px 8px;
       border-radius: 4px;
-      background: rgba(5, 5, 7, 0.8);
-      border: 1px solid var(--border);
+      background: rgba(5, 5, 7, 0.62);
     }
 
     .project-media.has-multi .media-dots {
@@ -504,19 +516,19 @@
     }
 
     .media-dot {
-      width: 6px;
-      height: 6px;
+      width: 5px;
+      height: 5px;
       border-radius: 50%;
       border: none;
-      background: rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.3);
       cursor: pointer;
       padding: 0;
-      transition: background-color 0.15s ease, transform 0.15s ease;
+      transition: background-color 0.2s ease, transform 0.2s ease;
     }
 
     .media-dot.active {
       background: var(--accent);
-      transform: scale(1.2);
+      transform: scale(1.25);
     }
 
     .project-card.featured .project-media {
@@ -777,20 +789,26 @@
       color: var(--accent);
     }
 
-    /* --- VISITOR MEDIA LIGHTBOX --- */
+    /* --- VISITOR MEDIA LIGHTBOX (SMOOTH OPEN/CLOSE & CROSSFADE) --- */
     .lightbox-backdrop {
       position: fixed;
       inset: 0;
       z-index: 300;
       background: rgba(3, 3, 5, 0.92);
-      display: none;
+      display: flex;
       align-items: center;
       justify-content: center;
       padding: 28px;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.26s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.26s ease;
     }
 
     .lightbox-backdrop.open {
-      display: flex;
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
     }
 
     .lightbox-frame {
@@ -801,21 +819,43 @@
       flex-direction: column;
       align-items: center;
       gap: 12px;
+      transform: scale(0.95) translateY(8px);
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .lightbox-backdrop.open .lightbox-frame {
+      transform: scale(1) translateY(0);
     }
 
     .lightbox-stage {
       position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      display: grid;
+      place-items: center;
       border: 1px solid var(--border-strong);
       border-radius: 8px;
       overflow: hidden;
       background: #050507;
     }
 
-    .lightbox-stage img,
-    .lightbox-stage video {
+    .lb-slide {
+      grid-area: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transform: scale(0.985);
+      pointer-events: none;
+      transition: opacity 0.3s cubic-bezier(0.22, 1, 0.36, 1), transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .lb-slide.active {
+      opacity: 1;
+      transform: scale(1);
+      pointer-events: auto;
+    }
+
+    .lb-slide img,
+    .lb-slide video {
       max-width: 88vw;
       max-height: 80vh;
       width: auto;
@@ -1197,8 +1237,8 @@
 </head>
 <body class="intro-hidden">
 
-  <!-- FULL-SITE MOUSE-REACTIVE & UNCLIPPED BIG BANG STARFIELD -->
-  <canvas id="bg-stars" width="1600" height="773" style="transform: translateZ(0px);"></canvas>
+  <!-- FULL-SITE MOUSE & TOUCH REACTIVE STARFIELD -->
+  <canvas id="bg-stars" width="1600" height="773" style=""></canvas>
 
   <!-- TOP BAR -->
   <header id="site-header" style="">
@@ -1213,12 +1253,12 @@
   <main id="site-main">
     <!-- BLACK HOLE ANOMALY & BIG BANG ORIGIN STAGE -->
     <section class="hero" id="hero-stage" style="">
-      <canvas id="anomaly-canvas" width="1585" height="572" style="transform: translateZ(0px); cursor: default;"></canvas>
+      <canvas id="anomaly-canvas" width="1585" height="572" style="cursor: default;"></canvas>
 
       <div class="container hero-overlay">
         <div class="hero-copy" id="hero-copy">
           <h1 class="hero-title" id="hero-title" data-edit="" data-single-line="">WELCOME, STARDUST.</h1>
-          <p class="hero-subtitle" id="hero-subtitle" data-edit=""></p>
+          <p class="hero-subtitle" id="hero-subtitle" data-edit=""><br></p>
         </div>
       </div>
     </section>
@@ -1236,7 +1276,7 @@
 
         <div class="projects-grid" id="projects-grid">
           <!-- Featured Project -->
-          <article class="project-card spotlight-card reveal featured" style="--mx: 1192.5px; --my: 401px;">
+          <article class="project-card spotlight-card featured reveal" style="--mx: 1047.5px; --my: 405px;">
             <div class="card-admin-controls admin-only">
               <button type="button" class="mini-admin-btn" data-action="move-prev" title="Move Left">&lt;</button>
               <button type="button" class="mini-admin-btn" data-action="move-next" title="Move Right">&gt;</button>
@@ -1264,7 +1304,7 @@
               <div>
                 <div class="project-meta">
                   <span data-edit="" data-single-line="">CURRENT PROJECT</span>
-                  <span data-edit="" data-single-line="">FALL 2026 — PRESENT</span>
+                  <span data-edit="" data-single-line="">2025 — PRESENT</span>
                 </div>
                 <h3 class="project-title" data-edit="" data-single-line="">FLOOR ZERO</h3>
                 <p class="project-desc" data-edit="">
@@ -1279,7 +1319,7 @@
                   
                   
                   
-                  <span class="tag" data-edit="" data-single-line="">In Game Footage</span><button type="button" class="tag-admin-btn admin-only" data-action="add-tag">+ Tag</button>
+                  <span class="tag" data-edit="" data-single-line="">In Game&nbsp;Footage</span><button type="button" class="tag-admin-btn admin-only" data-action="add-tag">+ Tag</button>
                   <button type="button" class="tag-admin-btn admin-only" data-action="remove-tag">- Tag</button>
                 </div>
                 <div class="project-links all-hidden">
@@ -1300,7 +1340,7 @@
     <!-- CONTACT -->
     <section id="contact" class="contact-section" style="">
       <div class="container">
-        <div class="contact-box spotlight-card reveal" style="--mx: 1214.5px; --my: 161.375px;">
+        <div class="contact-box spotlight-card reveal" style="--mx: 510.5px; --my: 163.375px;">
           <div>
             <div class="section-label" data-edit="" data-single-line="">02 // Comms</div>
             <h2 data-edit="" data-single-line="">WANNA TALK?</h2>
@@ -1428,7 +1468,7 @@
   <div class="admin-bar" id="admin-bar">
     <div class="admin-bar-left">
       <span class="admin-badge">ADMIN MODE</span>
-      <span id="admin-status-msg" style="color: var(--text-muted);">Unsaved edits</span>
+      <span id="admin-status-msg" style="color: var(--text-muted);">Added 1 media item(s)</span>
       <div class="admin-inspector" id="link-inspector" style="display: none;">
         <span id="inspector-label" style="color: var(--accent);">HREF:</span>
         <input type="text" id="inspector-input" placeholder="https://...">
@@ -1449,7 +1489,11 @@
     const STORAGE_KEY = 'solo_unity_portfolio_v12';
     const PIN_STORAGE_KEY = 'solo_unity_pin_cfg_v1';
 
-    // Security Helpers: Sanitization + Salted SHA-256 PIN Hashing + Rate Limiting
+    const hasHoverPointer = window.matchMedia('(hover: hover)').matches;
+    const isPhoneScreen = () => window.innerWidth <= 900 || !hasHoverPointer;
+    const isWeakDevice = () => (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2);
+
+    // Security Helpers
     function isSafeUrl(raw, allowMailto = false) {
       if (typeof raw !== 'string') return false;
       const cleaned = raw.replace(/[\u0000-\u001F\u007F\s]+/g, '').trim();
@@ -1460,7 +1504,6 @@
       const lower = cleaned.toLowerCase();
       if (lower.startsWith('https://') || lower.startsWith('http://')) return true;
       if (allowMailto && lower.startsWith('mailto:')) return true;
-      // Allow relative file paths without protocol scheme (e.g. "assets/demo.gif")
       if (!/^[a-z0-9+.-]+:/i.test(cleaned)) return true;
       return false;
     }
@@ -1469,7 +1512,6 @@
       if (typeof raw !== 'string') return false;
       const trimmed = raw.trim();
       if (!trimmed) return false;
-      const lower = trimmed.toLowerCase();
       if (
         /^data:image\/(png|jpeg|jpg|gif|webp|avif);base64,[a-z0-9+/=]+$/i.test(trimmed) ||
         /^data:video\/(mp4|webm);base64,[a-z0-9+/=]+$/i.test(trimmed)
@@ -1480,6 +1522,7 @@
     }
 
     function sanitizeEditableTree(root) {
+      if (!root) return;
       root.querySelectorAll('script, iframe, object, embed, link, style').forEach((n) => n.remove());
       root.querySelectorAll('*').forEach((el) => {
         for (const attr of Array.from(el.attributes)) {
@@ -1503,7 +1546,6 @@
         const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(msg));
         return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
       }
-      // Fallback hash if opened over non-secure LAN http://
       let h1 = 0xdeadbeef ^ msg.length;
       let h2 = 0x41c6ce57 ^ msg.length;
       for (let i = 0; i < msg.length; i++) {
@@ -1553,7 +1595,6 @@
         const actualHash = await hashPinWithSalt(salt, inputPin);
         return constantTimeEqual(actualHash, expectedHash);
       }
-      // Initial default before user sets a custom PIN via Change PIN
       const def = [54, 57, 54, 57].map((c) => String.fromCharCode(c)).join('');
       const salt = 'init_default';
       const [hA, hB] = await Promise.all([
@@ -1594,17 +1635,20 @@
     const yearEl = document.getElementById('year');
     if (yearEl) yearEl.textContent = new Date().getFullYear();
 
-    // Shared Pointer State (for starfield & card spotlights)
+    // Shared Pointer State (tracks real per-frame delta for velocity-matched star launching)
     const pointer = {
       x: 0,
       y: 0,
-      vx: 0,
-      vy: 0,
+      dx: 0,
+      dy: 0,
+      mvx: 0,
+      mvy: 0,
       active: false,
+      isTouch: false,
+      touchUntil: 0,
       glow: 0
     };
 
-    // Shared Singularity Telemetry between Black Hole and Full-Page Starfield/Shockwaves
     const bhState = {
       screenX: window.innerWidth * 0.25,
       screenY: window.innerHeight * 0.45,
@@ -1618,86 +1662,110 @@
     let activeSpotlightCard = null;
     let spotlightRafScheduled = false;
 
-    function updateSpotlightAtPointer() {
+    function updateSpotlightOnActiveCard() {
       spotlightRafScheduled = false;
-      if (!pointer.active || document.body.classList.contains('intro-hidden') || bhState.imploding) {
-        if (activeSpotlightCard) {
-          activeSpotlightCard.classList.remove('is-spotlight-active');
-          activeSpotlightCard = null;
-        }
+      if (!activeSpotlightCard || !pointer.active || document.body.classList.contains('intro-hidden') || bhState.imploding) {
+        if (activeSpotlightCard) activeSpotlightCard.classList.remove('is-spotlight-active');
         return;
       }
-
-      const el = document.elementFromPoint(pointer.x, pointer.y);
-      const card = el ? el.closest('.spotlight-card') : null;
-
-      if (activeSpotlightCard && activeSpotlightCard !== card) {
-        activeSpotlightCard.classList.remove('is-spotlight-active');
-      }
-
-      if (card) {
-        const rect = card.getBoundingClientRect();
-        card.style.setProperty('--mx', `${pointer.x - rect.left}px`);
-        card.style.setProperty('--my', `${pointer.y - rect.top}px`);
-        card.classList.add('is-spotlight-active');
-        activeSpotlightCard = card;
-      } else {
-        activeSpotlightCard = null;
-      }
+      const rect = activeSpotlightCard.getBoundingClientRect();
+      activeSpotlightCard.style.setProperty('--mx', `${pointer.x - rect.left}px`);
+      activeSpotlightCard.style.setProperty('--my', `${pointer.y - rect.top}px`);
+      activeSpotlightCard.classList.add('is-spotlight-active');
     }
 
     function scheduleSpotlightUpdate() {
-      if (spotlightRafScheduled) return;
+      if (!hasHoverPointer || !activeSpotlightCard || spotlightRafScheduled) return;
       spotlightRafScheduled = true;
-      requestAnimationFrame(updateSpotlightAtPointer);
+      requestAnimationFrame(updateSpotlightOnActiveCard);
+    }
+
+    if (hasHoverPointer) {
+      document.addEventListener('pointerover', (e) => {
+        if (e.pointerType !== 'mouse') return;
+        const card = e.target.closest('.spotlight-card');
+        if (card && card !== activeSpotlightCard) {
+          if (activeSpotlightCard) activeSpotlightCard.classList.remove('is-spotlight-active');
+          activeSpotlightCard = card;
+          pointer.x = e.clientX;
+          pointer.y = e.clientY;
+          pointer.active = true;
+          updateSpotlightOnActiveCard();
+        }
+      }, { passive: true });
+
+      document.addEventListener('pointerout', (e) => {
+        if (!activeSpotlightCard) return;
+        const leavingCard = e.target.closest('.spotlight-card');
+        if (leavingCard === activeSpotlightCard && (!e.relatedTarget || !activeSpotlightCard.contains(e.relatedTarget))) {
+          activeSpotlightCard.classList.remove('is-spotlight-active');
+          activeSpotlightCard = null;
+        }
+      }, { passive: true });
     }
 
     function clearPointer() {
       pointer.active = false;
-      pointer.vx = 0;
-      pointer.vy = 0;
+      pointer.isTouch = false;
+      pointer.dx = 0;
+      pointer.dy = 0;
+      pointer.mvx = 0;
+      pointer.mvy = 0;
       if (activeSpotlightCard) {
         activeSpotlightCard.classList.remove('is-spotlight-active');
         activeSpotlightCard = null;
       }
     }
 
-    window.addEventListener('pointermove', (e) => {
+    function updatePointerPos(e, isTouch) {
       if (pointer.active) {
-        pointer.vx = e.clientX - pointer.x;
-        pointer.vy = e.clientY - pointer.y;
+        pointer.dx += (e.clientX - pointer.x);
+        pointer.dy += (e.clientY - pointer.y);
       } else {
-        pointer.vx = 0;
-        pointer.vy = 0;
+        pointer.dx = 0;
+        pointer.dy = 0;
       }
       pointer.x = e.clientX;
       pointer.y = e.clientY;
       pointer.active = true;
-      scheduleSpotlightUpdate();
+      pointer.isTouch = isTouch;
+      if (isTouch) pointer.touchUntil = performance.now() + 700;
+    }
+
+    window.addEventListener('pointermove', (e) => {
+      updatePointerPos(e, e.pointerType === 'touch');
+      if (e.pointerType !== 'touch') scheduleSpotlightUpdate();
     }, { passive: true });
 
     window.addEventListener('pointerdown', (e) => {
       pointer.x = e.clientX;
       pointer.y = e.clientY;
+      pointer.dx = 0;
+      pointer.dy = 0;
       pointer.active = true;
-      scheduleSpotlightUpdate();
-    });
+      pointer.isTouch = e.pointerType === 'touch';
+      if (pointer.isTouch) pointer.touchUntil = performance.now() + 700;
+      else scheduleSpotlightUpdate();
+    }, { passive: true });
+
+    window.addEventListener('touchmove', (e) => {
+      if (e.touches && e.touches[0]) {
+        updatePointerPos(e.touches[0], true);
+      }
+    }, { passive: true });
 
     window.addEventListener('pointerup', (e) => {
-      if (e.pointerType === 'touch') clearPointer();
-    });
+      if (e.pointerType === 'touch') pointer.touchUntil = performance.now() + 550;
+    }, { passive: true });
 
     window.addEventListener('pointercancel', clearPointer);
     document.documentElement.addEventListener('mouseleave', clearPointer);
-    document.addEventListener('pointerout', (e) => {
-      if (!e.relatedTarget) clearPointer();
-    });
     window.addEventListener('blur', clearPointer);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) clearPointer();
     });
 
-    // Letter-by-Letter Title + Word-by-Word Subtitle Builder synced to Big Bang & Implosion
+    // Letter-by-Letter Title + Word-by-Word Subtitle Builder
     let wordTimers = [];
 
     function clearWordTimers() {
@@ -1783,16 +1851,8 @@
       const subWords = subEl ? Array.from(subEl.querySelectorAll('.wb-word')) : [];
 
       if (amount <= 0.001) {
-        titleChars.forEach((el) => {
-          el.style.opacity = '';
-          el.style.filter = '';
-          el.style.transform = '';
-        });
-        subWords.forEach((el) => {
-          el.style.opacity = '';
-          el.style.filter = '';
-          el.style.transform = '';
-        });
+        titleChars.forEach((el) => { el.style.opacity = ''; el.style.transform = ''; });
+        subWords.forEach((el) => { el.style.opacity = ''; el.style.transform = ''; });
         return;
       }
 
@@ -1802,8 +1862,7 @@
         const fade = Math.max(0, Math.min(1, (amount - start) / 0.22));
         const el = titleChars[i];
         el.style.opacity = (1 - fade).toFixed(3);
-        el.style.filter = fade > 0.01 ? `blur(${(fade * 5).toFixed(2)}px)` : '';
-        el.style.transform = fade > 0.01 ? `translateX(${(-fade * 8).toFixed(2)}px)` : '';
+        el.style.transform = fade > 0.01 ? `translate3d(${(-fade * 8).toFixed(2)}px, 0, 0)` : '';
       }
 
       const sCount = Math.max(1, subWords.length);
@@ -1812,14 +1871,12 @@
         const fade = Math.max(0, Math.min(1, (amount - start) / 0.2));
         const el = subWords[i];
         el.style.opacity = (1 - fade).toFixed(3);
-        el.style.filter = fade > 0.01 ? `blur(${(fade * 4).toFixed(2)}px)` : '';
-        el.style.transform = fade > 0.01 ? `translateX(${(-fade * 6).toFixed(2)}px)` : '';
+        el.style.transform = fade > 0.01 ? `translate3d(${(-fade * 6).toFixed(2)}px, 0, 0)` : '';
       }
     }
 
     prepareHeroWordsHidden();
 
-    // Pre-baked soft radial optical bloom sprite for 60fps glow rendering
     const glowSprite = (() => {
       const c = document.createElement('canvas');
       c.width = 64;
@@ -1827,20 +1884,29 @@
       const gctx = c.getContext('2d');
       const grad = gctx.createRadialGradient(32, 32, 0, 32, 32, 32);
       grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
-      grad.addColorStop(0.18, 'rgba(255, 255, 255, 0.55)');
-      grad.addColorStop(0.5, 'rgba(235, 238, 245, 0.14)');
+      grad.addColorStop(0.2, 'rgba(255, 255, 255, 0.58)');
+      grad.addColorStop(0.55, 'rgba(235, 238, 245, 0.14)');
       grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
       gctx.fillStyle = grad;
       gctx.fillRect(0, 0, 64, 64);
       return c;
     })();
 
-    // 2. Global Mouse-Reactive, Implosion-Sucked, Unclipped Big-Bang Starfield
+    const STAR_BUCKETS = [
+      'rgba(244,244,246,0.22)',
+      'rgba(244,244,246,0.45)',
+      'rgba(244,244,246,0.72)',
+      'rgba(255,255,255,0.96)'
+    ];
+
+    // 2. Momentum-Launching Starfield (Desktop & Touch, zero spring-back, zero lines)
     function initGlobalStars() {
       const canvas = document.getElementById('bg-stars');
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
       let w = 0, h = 0, dpr = 1;
+      let mobile = isPhoneScreen();
+      let weak = isWeakDevice();
       let stars = [];
       let bangStreaks = [];
       let bangRays = [];
@@ -1850,6 +1916,12 @@
       let bangStartTime = 0;
       let bangOx = 0;
       let bangOy = 0;
+      let lastT = performance.now();
+      let wasShaking = false;
+
+      const bX = [[], [], [], []];
+      const bY = [[], [], [], []];
+      const bS = [[], [], [], []];
 
       function makeStar(edgeOnly = false) {
         let x, y;
@@ -1868,11 +1940,9 @@
           y,
           vx: (Math.random() - 0.5) * 0.16,
           vy: (Math.random() - 0.5) * 0.16,
-          ox: 0,
-          oy: 0,
-          ovx: 0,
-          ovy: 0,
-          size: Math.random() * 1.6 + 0.5,
+          lvx: 0,
+          lvy: 0,
+          size: Math.random() * 1.6 + 0.6,
           depth: Math.random() * 0.6 + 0.25,
           phase: Math.random() * Math.PI * 2,
           suckVx: 0,
@@ -1881,12 +1951,14 @@
       }
 
       function buildStars() {
-        const count = w < 640 ? 95 : 190;
+        const count = weak ? 90 : (mobile ? 135 : 230);
         stars = Array.from({ length: count }, () => makeStar(false));
       }
 
       function resize() {
-        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        mobile = isPhoneScreen();
+        weak = isWeakDevice();
+        dpr = (mobile || weak) ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
         w = window.innerWidth;
         h = window.innerHeight;
         canvas.width = w * dpr;
@@ -1911,15 +1983,13 @@
           s.x = ox;
           s.y = (oy + scrollOffset * s.depth) % h;
           if (s.y < 0) s.y += h;
-          s.ox = 0;
-          s.oy = 0;
-          s.ovx = Math.cos(ang) * speed;
-          s.ovy = Math.sin(ang) * speed;
+          s.lvx = Math.cos(ang) * speed;
+          s.lvy = Math.sin(ang) * speed;
           s.suckVx = 0;
           s.suckVy = 0;
         }
 
-        const streakCount = w < 640 ? 85 : 170;
+        const streakCount = mobile ? 70 : 140;
         bangStreaks = Array.from({ length: streakCount }, () => {
           const ang = Math.random() * Math.PI * 2;
           const speed = 10 + Math.random() * 34;
@@ -1934,7 +2004,7 @@
           };
         });
 
-        bangRays = Array.from({ length: w < 640 ? 40 : 72 }, () => {
+        bangRays = Array.from({ length: mobile ? 28 : 56 }, () => {
           const ang = Math.random() * Math.PI * 2;
           const speed = 13 + Math.random() * 28;
           return {
@@ -1943,13 +2013,13 @@
             vx: Math.cos(ang) * speed,
             vy: Math.sin(ang) * speed,
             drag: 0.935 + Math.random() * 0.025,
-            len: 3.5 + Math.random() * 4.5,
-            width: 0.8 + Math.random() * 1.4,
-            alpha: 0.5 + Math.random() * 0.5
+            len: 2.2 + Math.random() * 2.5,
+            width: 0.8 + Math.random() * 1.2,
+            alpha: 0.45 + Math.random() * 0.45
           };
         });
 
-        bangPuffs = Array.from({ length: 14 }, () => {
+        bangPuffs = Array.from({ length: mobile ? 6 : 12 }, () => {
           const ang = Math.random() * Math.PI * 2;
           const spd = 2.5 + Math.random() * 8.5;
           return {
@@ -1958,40 +2028,73 @@
             vx: Math.cos(ang) * spd,
             vy: Math.sin(ang) * spd,
             r: 40 + Math.random() * 90,
-            alpha: 0.1 + Math.random() * 0.15
+            alpha: 0.08 + Math.random() * 0.12
           };
         });
 
         bangShocks = [
-          { alpha: 0.95, mult: 1.0, lw: 4 },
-          { alpha: 0.55, mult: 0.72, lw: 1.6 },
-          { alpha: 0.3, mult: 0.46, lw: 1.0 }
+          { alpha: 0.9, mult: 1.0, lw: 3.6 },
+          { alpha: 0.5, mult: 0.72, lw: 1.5 },
+          { alpha: 0.28, mult: 0.46, lw: 1.0 }
         ];
       }
 
       function tick(t) {
+        const dt = Math.min(0.05, Math.max(0.001, (t - lastT) / 1000));
+        lastT = t;
+        const step = dt * 60;
+
         if (!document.hidden) {
           if (bhState.burstQueue) {
             spawnBigBangScatter(bhState.burstQueue.x, bhState.burstQueue.y, t);
             bhState.burstQueue = null;
           }
 
-          canvas.style.transform = (bhState.shakeX || bhState.shakeY)
-            ? `translate3d(${bhState.shakeX.toFixed(1)}px, ${bhState.shakeY.toFixed(1)}px, 0)`
-            : 'translateZ(0)';
+          if (bhState.shakeX || bhState.shakeY) {
+            wasShaking = true;
+            canvas.style.transform = `translate3d(${bhState.shakeX.toFixed(1)}px, ${bhState.shakeY.toFixed(1)}px, 0)`;
+          } else if (wasShaking) {
+            wasShaking = false;
+            canvas.style.transform = '';
+          }
+
+          if (pointer.isTouch && pointer.active && t > pointer.touchUntil) {
+            pointer.active = false;
+          }
+
+          const rawVx = pointer.dx / step;
+          const rawVy = pointer.dy / step;
+          pointer.dx = 0;
+          pointer.dy = 0;
+          pointer.mvx = pointer.mvx * 0.42 + rawVx * 0.58;
+          pointer.mvy = pointer.mvy * 0.42 + rawVy * 0.58;
+          const mouseSpeed = Math.hypot(pointer.mvx, pointer.mvy);
 
           ctx.clearRect(0, 0, w, h);
           const scrollOffset = window.scrollY * 0.16;
-          pointer.vx *= 0.85;
-          pointer.vy *= 0.85;
 
           const targetGlow = (pointer.active && !bhState.imploding && !document.body.classList.contains('intro-hidden')) ? 1 : 0;
-          pointer.glow += (targetGlow - pointer.glow) * 0.14;
+          pointer.glow += (targetGlow - pointer.glow) * Math.min(1, 0.2 * step);
           if (pointer.glow < 0.005 && targetGlow === 0) pointer.glow = 0;
 
-          const activeNear = [];
+          for (let k = 0; k < 4; k++) {
+            bX[k].length = 0;
+            bY[k].length = 0;
+            bS[k].length = 0;
+          }
+
           const imploding = bhState.imploding || bhState.holdProgress > 0.02;
           const holdP = bhState.holdProgress;
+          const reactRadius = mobile ? 160 : 195;
+          const reactRadiusSq = reactRadius * reactRadius;
+          const launchDrag = Math.pow(0.958, step);
+          const canLaunch = pointer.active && !imploding && pointer.glow > 0.05 && mouseSpeed > 0.22;
+
+          // Single unified streak path (never calls beginPath inside the loop!)
+          let hasStreaks = false;
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+          ctx.lineWidth = 1.15;
+          ctx.beginPath();
 
           for (let i = 0; i < stars.length; i++) {
             const s = stars[i];
@@ -2002,12 +2105,12 @@
               const dy = bhState.screenY - curY;
               const dist = Math.max(Math.hypot(dx, dy), 4);
               const pull = (1.6 + holdP * 14) * (1 + 260 / (dist + 60));
-              s.suckVx = s.suckVx * 0.82 + (dx / dist) * pull * 0.35;
-              s.suckVy = s.suckVy * 0.82 + (dy / dist) * pull * 0.35;
+              s.suckVx = s.suckVx * 0.82 + (dx / dist) * pull * 0.35 * step;
+              s.suckVy = s.suckVy * 0.82 + (dy / dist) * pull * 0.35 * step;
               s.x += s.suckVx;
               s.y += s.suckVy;
-              s.ox *= 0.85;
-              s.oy *= 0.85;
+              s.lvx = 0;
+              s.lvy = 0;
 
               if (dist < 16) {
                 const fresh = makeStar(true);
@@ -2015,104 +2118,91 @@
                 s.y = (fresh.y + scrollOffset * s.depth) % h;
                 s.suckVx = 0;
                 s.suckVy = 0;
+              } else if (holdP > 0.08) {
+                const syImp = ((s.y - scrollOffset * s.depth) % h + h) % h;
+                hasStreaks = true;
+                ctx.moveTo(s.x - s.suckVx * (1.2 + holdP * 2.2), syImp - s.suckVy * (1.2 + holdP * 2.2));
+                ctx.lineTo(s.x, syImp);
               }
-            } else {
-              s.suckVx *= 0.85;
-              s.suckVy *= 0.85;
-              s.x += s.vx + s.suckVx;
-              s.y += s.vy + s.suckVy;
-
-              if (s.x < 0) s.x = w;
-              if (s.x > w) s.x = 0;
-              if (s.y < 0) s.y = h;
-              if (s.y > h) s.y = 0;
+              continue;
             }
 
-            let sy = (s.y - scrollOffset * s.depth) % h;
-            if (sy < 0) sy += h;
+            s.suckVx *= 0.85;
+            s.suckVy *= 0.85;
 
-            let drawX = s.x + s.ox;
-            let drawY = sy + s.oy;
+            let sy = ((s.y - scrollOffset * s.depth) % h + h) % h;
             let proximity = 0;
 
-            if (pointer.active && !imploding && pointer.glow > 0.01) {
-              const dx = drawX - pointer.x;
-              const dy = drawY - pointer.y;
-              const dist = Math.hypot(dx, dy);
-              const radius = 210;
+            if (canLaunch) {
+              const dx = s.x - pointer.x;
+              const dy = sy - pointer.y;
+              const distSq = dx * dx + dy * dy;
 
-              if (dist < radius && dist > 1) {
-                proximity = (1 - dist / radius) * pointer.glow;
-                const nx = dx / dist;
-                const ny = dy / dist;
+              if (distSq < reactRadiusSq && distSq > 0.5) {
+                const dist = Math.sqrt(distSq);
+                proximity = 1 - dist / reactRadius;
+                const falloff = Math.pow(proximity, 1.25);
 
-                const push = proximity * 0.85;
-                s.ovx += nx * push + pointer.vx * proximity * 0.045;
-                s.ovy += ny * push + pointer.vy * proximity * 0.045;
+                // Primary launch in exact direction & speed of mouse movement + subtle radial spread
+                const dirGain = falloff * 0.05;
+                const radialGain = falloff * Math.min(mouseSpeed, 18) * 0.01;
+                s.lvx += pointer.mvx * dirGain + (dx / dist) * radialGain;
+                s.lvy += pointer.mvy * dirGain + (dy / dist) * radialGain;
 
-                if (dist < 150) {
-                  activeNear.push({ x: drawX, y: drawY, p: (1 - dist / 150) * pointer.glow });
+                const lSpd = Math.hypot(s.lvx, s.lvy);
+                if (lSpd > 26) {
+                  s.lvx = (s.lvx / lSpd) * 26;
+                  s.lvy = (s.lvy / lSpd) * 26;
                 }
               }
             }
 
-            const speedSq = s.ovx * s.ovx + s.ovy * s.ovy;
-            if (speedSq > 2.2) {
-              s.x += s.ovx;
-              s.y += s.ovy;
-              s.ovx *= 0.935;
-              s.ovy *= 0.935;
-
-              if (s.x < 0) s.x += w;
-              if (s.x > w) s.x -= w;
-              if (s.y < 0) s.y += h;
-              if (s.y > h) s.y -= h;
-              sy = ((s.y - scrollOffset * s.depth) % h + h) % h;
-              drawX = s.x;
-              drawY = sy;
-
-              ctx.strokeStyle = `rgba(255, 255, 255, ${Math.min(0.95, 0.4 + Math.sqrt(speedSq) * 0.05)})`;
-              ctx.lineWidth = s.size * 0.9;
-              ctx.beginPath();
-              ctx.moveTo(drawX - s.ovx * 1.8, drawY - s.ovy * 1.8);
-              ctx.lineTo(drawX, drawY);
-              ctx.stroke();
-              continue;
-            } else {
-              s.ovx += -s.ox * 0.032;
-              s.ovy += -s.oy * 0.032;
-              s.ovx *= 0.88;
-              s.ovy *= 0.88;
-              s.ox += s.ovx;
-              s.oy += s.ovy;
-              drawX = s.x + s.ox;
-              drawY = sy + s.oy;
+            s.x += (s.vx + s.lvx) * step + s.suckVx;
+            s.y += (s.vy + s.lvy) * step + s.suckVy;
+            s.lvx *= launchDrag;
+            s.lvy *= launchDrag;
+            if (s.lvx * s.lvx + s.lvy * s.lvy < 0.0008) {
+              s.lvx = 0;
+              s.lvy = 0;
             }
 
-            const twinkle = 0.24 + 0.28 * Math.sin(t * 0.0018 + s.phase);
-            const alpha = Math.min(1, twinkle + proximity * 0.65);
+            if (s.x < 0) s.x += w;
+            else if (s.x >= w) s.x -= w;
+            if (s.y < 0) s.y += h;
+            else if (s.y >= h) s.y -= h;
 
-            if (bhState.imploding && holdP > 0.08) {
-              ctx.strokeStyle = `rgba(255, 255, 255, ${Math.min(0.95, alpha + holdP * 0.5)})`;
-              ctx.lineWidth = s.size * (0.85 + holdP * 0.5);
-              ctx.beginPath();
-              ctx.moveTo(drawX - s.suckVx * (1.2 + holdP * 2.2), drawY - s.suckVy * (1.2 + holdP * 2.2));
-              ctx.lineTo(drawX, drawY);
-              ctx.stroke();
+            sy = ((s.y - scrollOffset * s.depth) % h + h) % h;
+            const lvSq = s.lvx * s.lvx + s.lvy * s.lvy;
+
+            if (lvSq > 1.8) {
+              hasStreaks = true;
+              ctx.moveTo(s.x - s.lvx * 2.1, sy - s.lvy * 2.1);
+              ctx.lineTo(s.x, sy);
             } else {
-              if (proximity > 0.22) {
-                const br = s.size * (2.5 + proximity * 3.5);
-                ctx.save();
-                ctx.globalCompositeOperation = 'lighter';
-                ctx.globalAlpha = proximity * 0.35;
-                ctx.drawImage(glowSprite, drawX - br, drawY - br, br * 2, br * 2);
-                ctx.restore();
-              }
-              ctx.fillStyle = `rgba(244, 244, 246, ${alpha})`;
-              ctx.fillRect(drawX, drawY, s.size + proximity * 0.6, s.size + proximity * 0.6);
+              const twinkle = 0.24 + 0.28 * Math.sin(t * 0.0018 + s.phase);
+              const spdBoost = Math.min(0.65, Math.sqrt(lvSq) * 0.45);
+              const alpha = Math.min(1, twinkle + Math.max(proximity * 0.6, spdBoost));
+              const bucket = alpha > 0.76 ? 3 : (alpha > 0.5 ? 2 : (alpha > 0.3 ? 1 : 0));
+              bX[bucket].push(s.x);
+              bY[bucket].push(sy);
+              bS[bucket].push(s.size + Math.min(0.9, spdBoost * 1.1));
             }
           }
 
+          if (hasStreaks) ctx.stroke();
+
+          for (let k = 0; k < 4; k++) {
+            const xs = bX[k];
+            if (xs.length === 0) continue;
+            ctx.fillStyle = STAR_BUCKETS[k];
+            const ys = bY[k];
+            const ss = bS[k];
+            for (let i = 0; i < xs.length; i++) {
+              ctx.fillRect(xs[i], ys[i], ss[i], ss[i]);
+            }
+          }
+
+          // Fullscreen Unclipped Big Bang Flash, Tapered Flare, Shockwaves, Puffs & Rays
           if (bangActive) {
             const bangElapsed = t - bangStartTime;
             const BANG_DUR = 1350;
@@ -2122,33 +2212,35 @@
               const expT = bangElapsed / BANG_DUR;
               const easeOut = 1 - Math.pow(1 - Math.min(1, expT * 1.25), 3.4);
               const globalFade = bangElapsed > 750 ? Math.max(0, 1 - (bangElapsed - 750) / 600) : 1;
+              const rayFadeIn = Math.min(1, bangElapsed / 45);
               const maxSpan = Math.hypot(w, h);
 
               ctx.save();
               ctx.globalCompositeOperation = 'lighter';
 
-              if (bangElapsed < 380) {
-                const fFade = Math.pow(1 - bangElapsed / 380, 1.7);
-                const flashR = 160 + easeOut * (maxSpan * 0.55);
+              if (bangElapsed < 360) {
+                const fFade = Math.pow(1 - bangElapsed / 360, 1.7);
+                const flashR = 140 + easeOut * (maxSpan * 0.45);
 
-                if (bangElapsed < 110) {
-                  ctx.fillStyle = `rgba(255, 255, 255, ${(1 - bangElapsed / 110) * 0.42})`;
+                if (bangElapsed < 95) {
+                  ctx.fillStyle = `rgba(255, 255, 255, ${(1 - bangElapsed / 95) * 0.34})`;
                   ctx.fillRect(0, 0, w, h);
                 }
 
-                ctx.globalAlpha = Math.min(1, fFade * 1.3);
+                ctx.globalAlpha = Math.min(1, fFade * 1.15);
                 ctx.drawImage(glowSprite, bangOx - flashR, bangOy - flashR, flashR * 2, flashR * 2);
                 ctx.globalAlpha = 1;
 
-                const flareLen = Math.min(w * 1.1, 220 + easeOut * w * 1.1);
+                // Soft tapered optical flare (fades smoothly to 0 at both ends, never a hard screen-edge line)
+                const flareLen = Math.min(w * 0.42, 140 + easeOut * 260);
                 const hGrad = ctx.createLinearGradient(bangOx - flareLen, bangOy, bangOx + flareLen, bangOy);
                 hGrad.addColorStop(0, 'rgba(255,255,255,0)');
-                hGrad.addColorStop(0.45, `rgba(255,255,255,${fFade * 0.92})`);
-                hGrad.addColorStop(0.5, `rgba(255,255,255,${fFade})`);
-                hGrad.addColorStop(0.55, `rgba(255,255,255,${fFade * 0.92})`);
+                hGrad.addColorStop(0.42, `rgba(255,255,255,${fFade * 0.65})`);
+                hGrad.addColorStop(0.5, `rgba(255,255,255,${fFade * 0.9})`);
+                hGrad.addColorStop(0.58, `rgba(255,255,255,${fFade * 0.65})`);
                 hGrad.addColorStop(1, 'rgba(255,255,255,0)');
                 ctx.strokeStyle = hGrad;
-                ctx.lineWidth = 2.8 * fFade + 0.5;
+                ctx.lineWidth = 2.2 * fFade + 0.4;
                 ctx.beginPath();
                 ctx.moveTo(bangOx - flareLen, bangOy);
                 ctx.lineTo(bangOx + flareLen, bangOy);
@@ -2173,29 +2265,28 @@
                 const pf = bangPuffs[i];
                 pf.vx *= 0.945;
                 pf.vy *= 0.945;
-                pf.x += pf.vx;
-                pf.y += pf.vy;
-                pf.r += 1.8;
+                pf.x += pf.vx * step;
+                pf.y += pf.vy * step;
+                pf.r += 1.8 * step;
                 ctx.globalAlpha = pf.alpha * globalFade;
                 ctx.drawImage(glowSprite, pf.x - pf.r, pf.y - pf.r, pf.r * 2, pf.r * 2);
               }
               ctx.globalAlpha = 1;
 
+              ctx.strokeStyle = `rgba(255, 255, 255, ${0.65 * globalFade * rayFadeIn})`;
+              ctx.lineWidth = 1.05;
+              ctx.beginPath();
               for (let i = 0; i < bangRays.length; i++) {
                 const ry = bangRays[i];
-                ry.vx *= ry.drag;
-                ry.vy *= ry.drag;
-                ry.x += ry.vx;
-                ry.y += ry.vy;
-                const a = ry.alpha * globalFade;
-                if (a <= 0.01) continue;
-                ctx.strokeStyle = `rgba(255, 255, 255, ${a})`;
-                ctx.lineWidth = ry.width;
-                ctx.beginPath();
+                const d = Math.pow(ry.drag, step);
+                ry.vx *= d;
+                ry.vy *= d;
+                ry.x += ry.vx * step;
+                ry.y += ry.vy * step;
                 ctx.moveTo(ry.x - ry.vx * ry.len, ry.y - ry.vy * ry.len);
                 ctx.lineTo(ry.x, ry.y);
-                ctx.stroke();
               }
+              ctx.stroke();
 
               ctx.restore();
             }
@@ -2204,51 +2295,27 @@
           if (bangStreaks.length > 0) {
             ctx.save();
             ctx.globalCompositeOperation = 'lighter';
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.68)';
+            ctx.lineWidth = 1.05;
+            ctx.beginPath();
             for (let i = bangStreaks.length - 1; i >= 0; i--) {
               const b = bangStreaks[i];
-              b.vx *= b.drag;
-              b.vy *= b.drag;
-              b.x += b.vx;
-              b.y += b.vy;
-              b.alpha *= 0.962;
+              const d = Math.pow(b.drag, step);
+              b.vx *= d;
+              b.vy *= d;
+              b.x += b.vx * step;
+              b.y += b.vy * step;
+              b.alpha *= Math.pow(0.962, step);
 
-              if (b.alpha < 0.015) {
+              if (b.alpha < 0.025) {
                 bangStreaks.splice(i, 1);
                 continue;
               }
-
-              ctx.strokeStyle = `rgba(255, 255, 255, ${b.alpha})`;
-              ctx.lineWidth = b.size * 0.85;
-              ctx.beginPath();
-              ctx.moveTo(b.x - b.vx * 2.2, b.y - b.vy * 2.2);
+              ctx.moveTo(b.x - b.vx * 2.0, b.y - b.vy * 2.0);
               ctx.lineTo(b.x, b.y);
-              ctx.stroke();
             }
+            ctx.stroke();
             ctx.restore();
-          }
-
-          if (pointer.glow > 0.02 && activeNear.length > 0 && !imploding) {
-            ctx.lineWidth = 0.65;
-            for (let i = 0; i < activeNear.length; i++) {
-              const a = activeNear[i];
-              ctx.strokeStyle = `rgba(255, 255, 255, ${a.p * 0.2})`;
-              ctx.beginPath();
-              ctx.moveTo(a.x, a.y);
-              ctx.lineTo(pointer.x, pointer.y);
-              ctx.stroke();
-
-              for (let j = i + 1; j < activeNear.length; j++) {
-                const b = activeNear[j];
-                const d = Math.hypot(a.x - b.x, a.y - b.y);
-                if (d < 85) {
-                  ctx.strokeStyle = `rgba(255, 255, 255, ${(1 - d / 85) * Math.min(a.p, b.p) * 0.16})`;
-                  ctx.beginPath();
-                  ctx.moveTo(a.x, a.y);
-                  ctx.lineTo(b.x, b.y);
-                  ctx.stroke();
-                }
-              }
-            }
           }
         }
         requestAnimationFrame(tick);
@@ -2257,7 +2324,7 @@
     }
     initGlobalStars();
 
-    // 3. Autonomous Black Hole + Origin-Point Big Bang + Hold-to-Implode Replay
+    // 3. Balanced Luminous Black Hole + Origin Big Bang + Hold-to-Implode
     function initBlackHole() {
       const hero = document.getElementById('hero-stage');
       const canvas = document.getElementById('anomaly-canvas');
@@ -2267,25 +2334,92 @@
       const uiNodes = Array.from(document.querySelectorAll('header, section:not(.hero), footer'));
 
       let w = 0, h = 0, dpr = 1;
+      let mobile = isPhoneScreen();
+      let weak = isWeakDevice();
       let cx = 0, cy = 0;
       let baseCx = 0, baseCy = 0;
       let shadowR = 74;
       let emergence = 0.04;
       let pulse = 0;
+      let heroVisible = true;
+      let wasShaking = false;
 
       let phase = 'pinprick';
-      let phaseStart = performance.now();
+      let phaseStart = null; // Anchored on first painted rAF frame to prevent 1-frame load jump!
       let uiRevealed = false;
       let wordsRevealed = false;
       let isHolding = false;
       let holdProgress = 0;
-      let lastFrameTime = performance.now();
+      let lastFrameTime = null;
 
       let lensedField = [];
       let activeStars = [];
       let diskParticles = [];
       let haloParticles = [];
       let implosionDust = [];
+
+      const bhGlowCache = document.createElement('canvas');
+      const bhRimCache = document.createElement('canvas');
+      let glowCacheHalf = 0;
+      let rimCacheHalf = 0;
+
+      if ('IntersectionObserver' in window) {
+        const heroObs = new IntersectionObserver((entries) => {
+          heroVisible = entries[0] ? entries[0].isIntersecting : true;
+        }, { threshold: 0.01 });
+        heroObs.observe(hero);
+      }
+
+      function rebuildBlackHoleCaches() {
+        // Balanced, toned-down atmospheric bloom + crisp corona
+        glowCacheHalf = Math.ceil(shadowR * 5.0);
+        const gs = glowCacheHalf * 2;
+        bhGlowCache.width = gs;
+        bhGlowCache.height = gs;
+        const gctx = bhGlowCache.getContext('2d');
+
+        const wideBloom = gctx.createRadialGradient(glowCacheHalf, glowCacheHalf, shadowR * 0.85, glowCacheHalf, glowCacheHalf, shadowR * 4.9);
+        wideBloom.addColorStop(0, 'rgba(255, 255, 255, 0.5)');
+        wideBloom.addColorStop(0.25, 'rgba(235, 240, 250, 0.12)');
+        wideBloom.addColorStop(0.55, 'rgba(215, 222, 236, 0.04)');
+        wideBloom.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        gctx.fillStyle = wideBloom;
+        gctx.beginPath();
+        gctx.arc(glowCacheHalf, glowCacheHalf, shadowR * 4.9, 0, Math.PI * 2);
+        gctx.fill();
+
+        const haloGlow = gctx.createRadialGradient(glowCacheHalf, glowCacheHalf, shadowR * 0.9, glowCacheHalf, glowCacheHalf, shadowR * 2.2);
+        haloGlow.addColorStop(0, 'rgba(255, 255, 255, 0.72)');
+        haloGlow.addColorStop(0.2, 'rgba(255, 255, 255, 0.7)');
+        haloGlow.addColorStop(0.48, 'rgba(228, 234, 245, 0.18)');
+        haloGlow.addColorStop(0.76, 'rgba(210, 218, 232, 0.05)');
+        haloGlow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        gctx.fillStyle = haloGlow;
+        gctx.beginPath();
+        gctx.arc(glowCacheHalf, glowCacheHalf, shadowR * 2.2, 0, Math.PI * 2);
+        gctx.fill();
+
+        rimCacheHalf = Math.ceil(shadowR * 1.65 + 28);
+        const rs = rimCacheHalf * 2;
+        bhRimCache.width = rs;
+        bhRimCache.height = rs;
+        const rctx = bhRimCache.getContext('2d');
+
+        rctx.shadowColor = 'rgba(255, 255, 255, 0.92)';
+        rctx.shadowBlur = 18;
+        rctx.strokeStyle = 'rgba(255, 255, 255, 0.86)';
+        rctx.lineWidth = 1.9;
+        rctx.beginPath();
+        rctx.arc(rimCacheHalf, rimCacheHalf, shadowR + 0.6, 0, Math.PI * 2);
+        rctx.stroke();
+
+        rctx.shadowBlur = 8;
+        rctx.strokeStyle = 'rgba(255, 255, 255, 255)';
+        rctx.lineWidth = 0.9;
+        rctx.beginPath();
+        rctx.arc(rimCacheHalf, rimCacheHalf, shadowR * 1.14, 0, Math.PI * 2);
+        rctx.stroke();
+      }
 
       function setUiImplosionFade(amount) {
         if (amount <= 0.001) {
@@ -2341,24 +2475,23 @@
       }
 
       function buildSystem() {
-        const bgCount = w < 640 ? 95 : 210;
+        const bgCount = weak ? 55 : (mobile ? 80 : 150);
         lensedField = Array.from({ length: bgCount }, () => ({
           x: Math.random() * w,
           y: Math.random() * h,
           vx: (Math.random() - 0.5) * 0.16 - 0.08,
           vy: (Math.random() - 0.5) * 0.08,
           size: Math.random() * 1.6 + 0.55,
-          alpha: 0.3 + Math.random() * 0.68,
-          phase: Math.random() * Math.PI * 2
+          alpha: 0.32 + Math.random() * 0.65
         }));
 
-        const starCount = w < 640 ? 70 : 140;
+        const starCount = weak ? 38 : (mobile ? 60 : 110);
         activeStars = [];
         for (let i = 0; i < starCount; i++) {
           activeStars.push(spawnActiveStar(false));
         }
 
-        const diskCount = w < 640 ? 200 : 380;
+        const diskCount = weak ? 90 : (mobile ? 130 : 250);
         diskParticles = Array.from({ length: diskCount }, () => {
           const t = Math.pow(Math.random(), 1.35);
           const r = shadowR * (1.14 + t * 2.65);
@@ -2367,13 +2500,13 @@
             r,
             speed: (0.044 / Math.pow(r / shadowR, 1.15)) * (0.85 + Math.random() * 0.3),
             size: (1 - t * 0.45) * (Math.random() * 1.85 + 0.7),
-            alpha: (1 - t * 0.68) * (0.4 + Math.random() * 0.6),
+            alpha: (1 - t * 0.68) * (0.45 + Math.random() * 0.55),
             yJitter: (Math.random() - 0.5) * 4,
-            hasBloom: Math.random() > 0.72
+            hasBloom: !weak && Math.random() > 0.9
           };
         });
 
-        const haloCount = w < 640 ? 140 : 250;
+        const haloCount = weak ? 60 : (mobile ? 95 : 170);
         haloParticles = Array.from({ length: haloCount }, () => {
           const t = Math.pow(Math.random(), 1.75);
           return {
@@ -2381,15 +2514,15 @@
             r: shadowR * (1.03 + t * 0.8),
             speed: (0.025 + Math.random() * 0.028),
             size: Math.random() * 1.55 + 0.5,
-            alpha: (1 - t * 0.75) * (0.35 + Math.random() * 0.65),
-            hasBloom: Math.random() > 0.78
+            alpha: (1 - t * 0.75) * (0.4 + Math.random() * 0.6),
+            hasBloom: !weak && Math.random() > 0.9
           };
         });
       }
 
       function preparePinprick(durationMs) {
         phase = 'pinprick';
-        phaseStart = performance.now();
+        phaseStart = null; // Set on first painted frame so load lag never causes jump lines
         phase._duration = durationMs;
         uiRevealed = false;
         wordsRevealed = false;
@@ -2401,7 +2534,7 @@
         setUiImplosionFade(0);
         if (!isAdmin) prepareHeroWordsHidden();
 
-        const dustCount = w < 640 ? 45 : 85;
+        const dustCount = mobile ? 32 : 70;
         implosionDust = Array.from({ length: dustCount }, () => {
           const ang = Math.random() * Math.PI * 2;
           const dist = 35 + Math.random() * Math.max(w, h) * 0.55;
@@ -2409,15 +2542,15 @@
             ang,
             startDist: dist,
             dist,
-            size: Math.random() * 1.6 + 0.5,
-            alpha: 0.25 + Math.random() * 0.55
+            size: Math.random() * 1.5 + 0.5,
+            alpha: 0.25 + Math.random() * 0.5
           };
         });
       }
 
-      function triggerBigBangFromBlackHole() {
+      function triggerBigBangFromBlackHole(now) {
         phase = 'bang';
-        phaseStart = performance.now();
+        phaseStart = now;
         uiRevealed = false;
         wordsRevealed = false;
         emergence = 0.04;
@@ -2442,8 +2575,10 @@
       }
 
       function resize() {
+        mobile = isPhoneScreen();
+        weak = isWeakDevice();
         const rect = hero.getBoundingClientRect();
-        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        dpr = (mobile || weak) ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
         w = rect.width;
         h = rect.height;
         canvas.width = w * dpr;
@@ -2460,6 +2595,7 @@
           baseCy = h * 0.5;
         }
 
+        rebuildBlackHoleCaches();
         if (cx === 0) { cx = baseCx; cy = baseCy; }
         if (lensedField.length === 0) buildSystem();
       }
@@ -2477,15 +2613,17 @@
         return Math.hypot(lx - cx, ly - cy) <= hitR;
       }
 
-      canvas.addEventListener('pointermove', (e) => {
-        if (phase === 'idle' || phase === 'holding') {
-          canvas.style.cursor = isHolding
-            ? 'grabbing'
-            : (isInsideBlackHole(e.clientX, e.clientY) ? 'pointer' : 'default');
-        } else {
-          canvas.style.cursor = 'default';
-        }
-      });
+      if (hasHoverPointer) {
+        canvas.addEventListener('pointermove', (e) => {
+          if (phase === 'idle' || phase === 'holding') {
+            canvas.style.cursor = isHolding
+              ? 'grabbing'
+              : (isInsideBlackHole(e.clientX, e.clientY) ? 'pointer' : 'default');
+          } else {
+            canvas.style.cursor = 'default';
+          }
+        }, { passive: true });
+      }
 
       canvas.addEventListener('pointerdown', (e) => {
         if (phase !== 'idle' && phase !== 'holding') return;
@@ -2514,29 +2652,17 @@
       window.addEventListener('pointercancel', releaseHold);
       window.addEventListener('blur', releaseHold);
 
-      function drawAccretionBackHalf(activeShadowR, tiltAngle, diskTiltY, diskAlpha) {
+      function drawAccretionBackHalf(activeShadowR, tiltAngle, diskTiltY, diskAlpha, step) {
         if (diskAlpha <= 0.01) return;
         const scaleRatio = activeShadowR / shadowR;
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate(tiltAngle);
         ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = Math.min(1, diskAlpha);
 
-        const backGrad = ctx.createRadialGradient(0, 0, activeShadowR * 1.02, 0, 0, activeShadowR * 3.8);
-        backGrad.addColorStop(0, `rgba(255, 255, 255, ${0.52 * diskAlpha})`);
-        backGrad.addColorStop(0.28, `rgba(235, 238, 245, ${0.22 * diskAlpha})`);
-        backGrad.addColorStop(0.6, `rgba(200, 205, 215, ${0.06 * diskAlpha})`);
-        backGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-
-        ctx.save();
-        ctx.scale(1, diskTiltY);
-        ctx.fillStyle = backGrad;
-        ctx.beginPath();
-        ctx.arc(0, 0, activeShadowR * 3.8, Math.PI, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
-        const speedMult = 1 + holdProgress * 3.5;
+        const speedMult = (1 + holdProgress * 3.5) * step;
+        ctx.fillStyle = 'rgba(244, 246, 252, 0.44)';
         for (let i = 0; i < diskParticles.length; i++) {
           const p = diskParticles[i];
           p.angle += p.speed * speedMult;
@@ -2545,17 +2671,11 @@
             const cosA = Math.cos(p.angle);
             const x = cosA * p.r * scaleRatio;
             const y = sinA * p.r * scaleRatio * diskTiltY + p.yJitter * scaleRatio;
-            const doppler = 0.58 - cosA * 0.42;
-            const a = p.alpha * doppler * 0.8 * diskAlpha;
-
             if (p.hasBloom) {
-              const br = p.size * 5.5 * Math.max(0.4, scaleRatio);
-              ctx.globalAlpha = a * 0.45;
+              const br = p.size * 4 * Math.max(0.4, scaleRatio);
               ctx.drawImage(glowSprite, x - br, y - br, br * 2, br * 2);
-              ctx.globalAlpha = 1;
             }
-            ctx.fillStyle = `rgba(250, 250, 255, ${a})`;
-            ctx.fillRect(x, y, p.size * 1.6, p.size * 0.85);
+            ctx.fillRect(x, y, p.size * 1.5, p.size * 0.85);
           }
         }
         ctx.restore();
@@ -2568,38 +2688,27 @@
         ctx.translate(cx, cy);
         ctx.rotate(tiltAngle);
         ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = Math.min(1, diskAlpha);
 
-        const frontHalo = ctx.createLinearGradient(-activeShadowR * 3.8, 0, activeShadowR * 3.8, 0);
-        frontHalo.addColorStop(0, 'rgba(255, 255, 255, 0)');
-        frontHalo.addColorStop(0.26, `rgba(255, 255, 255, ${0.42 * diskAlpha})`);
-        frontHalo.addColorStop(0.5, `rgba(255, 255, 255, ${0.28 * diskAlpha})`);
-        frontHalo.addColorStop(0.78, `rgba(210, 215, 225, ${0.12 * diskAlpha})`);
-        frontHalo.addColorStop(1, 'rgba(255, 255, 255, 0)');
-
-        ctx.strokeStyle = frontHalo;
-        ctx.lineWidth = Math.max(2, 10 * scaleRatio);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.lineWidth = Math.max(2, 8 * scaleRatio);
         ctx.beginPath();
         ctx.ellipse(0, 0, activeShadowR * 2.45, activeShadowR * 2.45 * diskTiltY, 0, 0, Math.PI);
         ctx.stroke();
 
-        const frontCore = ctx.createLinearGradient(-activeShadowR * 3.6, 0, activeShadowR * 3.6, 0);
-        frontCore.addColorStop(0, 'rgba(255, 255, 255, 0)');
-        frontCore.addColorStop(0.28, `rgba(255, 255, 255, ${0.85 * diskAlpha})`);
-        frontCore.addColorStop(0.5, `rgba(255, 255, 255, ${0.58 * diskAlpha})`);
-        frontCore.addColorStop(0.78, `rgba(210, 215, 225, ${0.22 * diskAlpha})`);
-        frontCore.addColorStop(1, 'rgba(255, 255, 255, 0)');
-
-        ctx.strokeStyle = frontCore;
-        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.66)';
+        ctx.lineWidth = 2.0;
         ctx.beginPath();
         ctx.ellipse(0, 0, activeShadowR * 3.1, activeShadowR * 3.1 * diskTiltY, 0, 0, Math.PI);
         ctx.stroke();
 
-        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.44)';
+        ctx.lineWidth = 1.3;
         ctx.beginPath();
         ctx.ellipse(0, 0, activeShadowR * 1.95, activeShadowR * 1.95 * diskTiltY, 0, 0, Math.PI);
         ctx.stroke();
 
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.64)';
         for (let i = 0; i < diskParticles.length; i++) {
           const p = diskParticles[i];
           const sinA = Math.sin(p.angle);
@@ -2607,32 +2716,28 @@
             const cosA = Math.cos(p.angle);
             const x = cosA * p.r * scaleRatio;
             const y = sinA * p.r * scaleRatio * diskTiltY + p.yJitter * scaleRatio;
-            const doppler = 0.65 - cosA * 0.48;
-            const a = Math.min(1, p.alpha * doppler * 1.2 * diskAlpha);
-
             if (p.hasBloom) {
-              const br = p.size * 6 * Math.max(0.4, scaleRatio);
-              ctx.globalAlpha = a * 0.55;
+              const br = p.size * 4 * Math.max(0.4, scaleRatio);
               ctx.drawImage(glowSprite, x - br, y - br, br * 2, br * 2);
-              ctx.globalAlpha = 1;
             }
-            ctx.fillStyle = `rgba(255, 255, 255, ${a})`;
-            ctx.fillRect(x, y, p.size * 1.9, p.size * 0.9);
+            ctx.fillRect(x, y, p.size * 1.75, p.size * 0.85);
           }
         }
         ctx.restore();
       }
 
       function animate(t) {
-        const dt = Math.min(0.05, (t - lastFrameTime) / 1000);
+        if (lastFrameTime === null) lastFrameTime = t;
+        const dt = Math.min(0.05, Math.max(0.001, (t - lastFrameTime) / 1000));
         lastFrameTime = t;
+        const step = dt * 60;
 
-        if (!document.hidden) {
+        if (!document.hidden && (heroVisible || phase !== 'idle')) {
           const heroRect = hero.getBoundingClientRect();
 
           const driftTime = t * 0.001;
-          const driftRangeX = w < 640 ? 12 : 28;
-          const driftRangeY = w < 640 ? 10 : 18;
+          const driftRangeX = mobile ? 12 : 28;
+          const driftRangeY = mobile ? 10 : 18;
           let targetCx = baseCx + Math.sin(driftTime * 0.34) * driftRangeX + Math.cos(driftTime * 0.19) * (driftRangeX * 0.45);
           let targetCy = baseCy + Math.cos(driftTime * 0.27) * driftRangeY + Math.sin(driftTime * 0.15) * (driftRangeY * 0.45);
 
@@ -2678,66 +2783,50 @@
           ctx.clearRect(0, 0, w, h);
 
           if (phase === 'pinprick') {
-            const elapsed = t - phaseStart;
+            if (phaseStart === null) phaseStart = t;
+            const elapsed = Math.max(0, t - phaseStart);
             const dur = phase._duration || 320;
             const p = Math.min(1, elapsed / dur);
             const accel = Math.pow(p, 2.2);
 
             bhState.shakeX = 0;
             bhState.shakeY = 0;
-            canvas.style.transform = 'translateZ(0)';
+            if (wasShaking) { wasShaking = false; canvas.style.transform = ''; }
 
             ctx.save();
             ctx.globalCompositeOperation = 'lighter';
 
+            ctx.strokeStyle = `rgba(235, 238, 245, ${0.4 + p * 0.45})`;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
             for (let i = 0; i < implosionDust.length; i++) {
               const d = implosionDust[i];
               const prevDist = d.dist;
               d.dist = d.startDist * (1 - accel * 0.97);
-              const sx1 = cx + Math.cos(d.ang) * prevDist;
-              const sy1 = cy + Math.sin(d.ang) * prevDist;
-              const sx2 = cx + Math.cos(d.ang) * d.dist;
-              const sy2 = cy + Math.sin(d.ang) * d.dist;
-
-              ctx.strokeStyle = `rgba(235, 238, 245, ${d.alpha * (0.45 + p * 0.55)})`;
-              ctx.lineWidth = d.size;
-              ctx.beginPath();
-              ctx.moveTo(sx1, sy1);
-              ctx.lineTo(sx2, sy2);
-              ctx.stroke();
+              // Clamp individual dust tail length so browser hiccups can never create huge screen lines
+              const tailDist = Math.min(prevDist, d.dist + 18);
+              ctx.moveTo(cx + Math.cos(d.ang) * tailDist, cy + Math.sin(d.ang) * tailDist);
+              ctx.lineTo(cx + Math.cos(d.ang) * d.dist, cy + Math.sin(d.ang) * d.dist);
             }
+            ctx.stroke();
 
             const tension = Math.max(0, (p - 0.4) / 0.6);
             const jx = cx + (Math.random() - 0.5) * 3.5 * tension;
             const jy = cy + (Math.random() - 0.5) * 3.5 * tension;
-            const pinR = (26 + p * 38) * (1 - tension * 0.4);
+            const pinR = 24 + p * 34;
 
             ctx.globalAlpha = 0.65 + p * 0.35;
             ctx.drawImage(glowSprite, jx - pinR, jy - pinR, pinR * 2, pinR * 2);
             ctx.globalAlpha = 1;
 
-            if (p > 0.6) {
-              const spikeW = (1 - (p - 0.6) / 0.4) * 140 + 40;
-              const spikeGrad = ctx.createLinearGradient(jx - spikeW, jy, jx + spikeW, jy);
-              spikeGrad.addColorStop(0, 'rgba(255,255,255,0)');
-              spikeGrad.addColorStop(0.5, `rgba(255,255,255,${0.9 * tension})`);
-              spikeGrad.addColorStop(1, 'rgba(255,255,255,0)');
-              ctx.strokeStyle = spikeGrad;
-              ctx.lineWidth = 1.6;
-              ctx.beginPath();
-              ctx.moveTo(jx - spikeW, jy);
-              ctx.lineTo(jx + spikeW, jy);
-              ctx.stroke();
-            }
-
             ctx.fillStyle = '#ffffff';
             ctx.beginPath();
-            ctx.arc(jx, jy, Math.max(1.4, 4.4 - tension * 2.4), 0, Math.PI * 2);
+            ctx.arc(jx, jy, Math.max(1.4, 4.2 - tension * 2.2), 0, Math.PI * 2);
             ctx.fill();
             ctx.restore();
 
             if (p >= 1) {
-              triggerBigBangFromBlackHole();
+              triggerBigBangFromBlackHole(t);
             }
 
             requestAnimationFrame(animate);
@@ -2745,7 +2834,8 @@
           }
 
           if (phase === 'bang') {
-            const bangElapsed = t - phaseStart;
+            if (phaseStart === null) phaseStart = t;
+            const bangElapsed = Math.max(0, t - phaseStart);
             const BANG_DUR = 1350;
             const expT = Math.min(1, bangElapsed / BANG_DUR);
 
@@ -2754,11 +2844,13 @@
               const mag = 7.5 * shakeFade;
               bhState.shakeX = (Math.random() - 0.5) * 2 * mag;
               bhState.shakeY = (Math.random() - 0.5) * 2 * mag;
+              wasShaking = true;
               canvas.style.transform = `translate3d(${bhState.shakeX.toFixed(1)}px, ${bhState.shakeY.toFixed(1)}px, 0)`;
-            } else {
+            } else if (wasShaking) {
               bhState.shakeX = 0;
               bhState.shakeY = 0;
-              canvas.style.transform = 'translateZ(0)';
+              wasShaking = false;
+              canvas.style.transform = '';
             }
 
             if (!wordsRevealed && bangElapsed >= 260) {
@@ -2771,41 +2863,49 @@
               document.body.classList.remove('intro-hidden');
             }
 
-            emergence += (1 - emergence) * 0.085;
+            emergence += (1 - emergence) * Math.min(1, 0.085 * step);
             if (expT >= 1) {
               emergence = 1;
               phase = 'idle';
               bhState.shakeX = 0;
               bhState.shakeY = 0;
-              canvas.style.transform = 'translateZ(0)';
+              if (wasShaking) { wasShaking = false; canvas.style.transform = ''; }
             }
           } else if (phase === 'idle') {
             if (emergence < 1) {
-              emergence += (1 - emergence) * 0.09;
+              emergence += (1 - emergence) * Math.min(1, 0.09 * step);
               if (emergence > 0.995) emergence = 1;
             }
-            bhState.shakeX = 0;
-            bhState.shakeY = 0;
-            canvas.style.transform = 'translateZ(0)';
+            if (wasShaking) {
+              bhState.shakeX = 0;
+              bhState.shakeY = 0;
+              wasShaking = false;
+              canvas.style.transform = '';
+            }
           }
 
-          pulse *= 0.92;
+          pulse *= Math.pow(0.92, step);
 
           const activeShadowR = Math.max(2.5, shadowR * emergence + pulse * 4);
+          const scaleRatio = activeShadowR / shadowR;
           const einsteinK = activeShadowR * activeShadowR * 1.25;
           const tiltAngle = 0.15 + Math.sin(driftTime * 0.2) * 0.025;
           const diskTiltY = 0.21;
-          const glowScale = phase === 'holding' ? Math.min(1.5, 0.35 + (1 - holdProgress * 0.65)) : emergence;
+          const glowScale = phase === 'holding' ? Math.min(1.25, 0.4 + (1 - holdProgress * 0.6)) : emergence;
           const diskAlpha = phase === 'bang' ? Math.max(0, (emergence - 0.22) / 0.78) : glowScale;
 
           // 1. Gravitational Lensing of Background Stars
+          const lensCutoff = activeShadowR * 2.5;
+          const lensCutoffSq = lensCutoff * lensCutoff;
+          ctx.fillStyle = 'rgba(244, 244, 246, 0.68)';
+
           for (let i = 0; i < lensedField.length; i++) {
             const st = lensedField[i];
             if (phase === 'holding' && holdProgress > 0.05) {
               const dx = cx - st.x;
               const dy = cy - st.y;
               const d = Math.max(Math.hypot(dx, dy), 8);
-              const pull = (1.2 + holdProgress * 9);
+              const pull = (1.2 + holdProgress * 9) * step;
               st.x += (dx / d) * pull;
               st.y += (dy / d) * pull;
               if (d < activeShadowR + 6) {
@@ -2813,8 +2913,8 @@
                 st.y = Math.random() > 0.5 ? -10 : h + 10;
               }
             } else {
-              st.x += st.vx;
-              st.y += st.vy;
+              st.x += st.vx * step;
+              st.y += st.vy * step;
               if (st.x < -20) st.x = w + 20;
               if (st.x > w + 20) st.x = -20;
               if (st.y < -20) st.y = h + 20;
@@ -2823,17 +2923,16 @@
 
             const dx = st.x - cx;
             const dy = st.y - cy;
-            const r = Math.max(Math.hypot(dx, dy), 0.5);
-            const theta = Math.atan2(dy, dx);
+            const rSq = dx * dx + dy * dy;
 
-            const rApparent = 0.5 * (r + Math.sqrt(r * r + 4 * einsteinK));
-            const stretch = Math.max(0, (activeShadowR * 2.5 - r) / (activeShadowR * 2.5));
-            const twinkle = 0.75 + 0.25 * Math.sin(t * 0.002 + st.phase);
-            const alpha = Math.min(1, st.alpha * twinkle * (1 + stretch * 0.75));
-
-            if (stretch > 0.08) {
+            if (rSq < lensCutoffSq) {
+              const r = Math.max(Math.sqrt(rSq), 0.5);
+              const theta = Math.atan2(dy, dx);
+              const rApparent = 0.5 * (r + Math.sqrt(rSq + 4 * einsteinK));
+              const stretch = (lensCutoff - r) / lensCutoff;
               const arcSpan = Math.min(0.68, stretch * 0.45 + 0.02);
-              ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
+
+              ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
               ctx.lineWidth = st.size * (0.95 + stretch * 0.6);
               ctx.beginPath();
               ctx.arc(cx, cy, rApparent, theta - arcSpan * 0.5, theta + arcSpan * 0.5);
@@ -2841,59 +2940,62 @@
 
               if (r < activeShadowR * 1.95) {
                 const r2 = activeShadowR * (1.03 + 0.14 * (r / (activeShadowR * 1.95)));
-                const secAlpha = alpha * (1 - r / (activeShadowR * 1.95)) * 0.8;
-                ctx.strokeStyle = `rgba(240, 244, 250, ${secAlpha})`;
+                ctx.strokeStyle = 'rgba(240, 244, 250, 0.48)';
                 ctx.lineWidth = st.size * 0.9;
                 ctx.beginPath();
                 ctx.arc(cx, cy, r2, theta + Math.PI - arcSpan * 0.38, theta + Math.PI + arcSpan * 0.38);
                 ctx.stroke();
               }
             } else {
-              const lx = cx + Math.cos(theta) * rApparent;
-              const ly = cy + Math.sin(theta) * rApparent;
-              ctx.fillStyle = `rgba(244, 244, 246, ${alpha})`;
-              ctx.fillRect(lx, ly, st.size, st.size);
+              const shift = einsteinK / rSq;
+              ctx.fillRect(cx + dx * (1 + shift), cy + dy * (1 + shift), st.size, st.size);
             }
           }
 
           // 2. Dynamic Nearby Stars
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.68)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+
           for (let i = activeStars.length - 1; i >= 0; i--) {
             const s = activeStars[i];
             const dx = cx - s.x;
             const dy = cy - s.y;
-            const dist = Math.hypot(dx, dy);
+            const distSq = dx * dx + dy * dy;
+            const dist = Math.sqrt(distSq);
             const safeDist = Math.max(dist, 10);
             const nx = dx / safeDist;
             const ny = dy / safeDist;
 
             if (phase === 'holding' && holdProgress > 0.02) {
-              const suck = (0.7 + holdProgress * 3.8);
+              const suck = (0.7 + holdProgress * 3.8) * step;
               s.vx = s.vx * 0.9 + nx * suck;
               s.vy = s.vy * 0.9 + ny * suck;
             } else if (phase === 'bang') {
-              s.vx *= 0.965;
-              s.vy *= 0.965;
+              const bd = Math.pow(0.965, step);
+              s.vx *= bd;
+              s.vy *= bd;
             } else {
-              const grav = (700 * emergence) / (safeDist * safeDist + 1300);
+              const grav = ((700 * emergence) / (distSq + 1300)) * step;
               s.vx += nx * grav * 1.4;
               s.vy += ny * grav * 1.4;
 
               if (dist < activeShadowR * 4.5) {
-                const swirl = (1 - dist / (activeShadowR * 4.5)) * 0.085;
+                const swirl = (1 - dist / (activeShadowR * 4.5)) * 0.085 * step;
                 s.vx += -ny * swirl;
                 s.vy += nx * swirl;
               }
             }
 
-            const maxSpd = phase === 'bang' ? 28 : (phase === 'holding' ? 22 : 10.5);
+            const maxSpd = phase === 'bang' ? 24 : (phase === 'holding' ? 22 : 10.5);
             const speed = Math.hypot(s.vx, s.vy);
             if (speed > maxSpd) {
               s.vx = (s.vx / speed) * maxSpd;
               s.vy = (s.vy / speed) * maxSpd;
             }
 
-            s.x += s.vx;
-            s.y += s.vy;
+            s.x += s.vx * step;
+            s.y += s.vy * step;
 
             if (phase !== 'bang' && dist < Math.max(6, activeShadowR * 0.96)) {
               pulse = Math.min(0.65, pulse + 0.12);
@@ -2907,81 +3009,44 @@
             }
 
             const prox = Math.max(0, 1 - (dist - activeShadowR) / (activeShadowR * 4));
-            const alpha = Math.min(0.98, s.alpha + prox * 0.58);
             const streak = phase === 'holding'
               ? 1.5 + holdProgress * 3.5
-              : (phase === 'bang' ? 2.4 : 1 + prox * 4.6);
+              : (phase === 'bang' ? 1.8 : 1 + prox * 4.2);
 
-            if (prox > 0.35 || phase === 'bang') {
-              const br = s.size * (3 + prox * 4);
-              ctx.save();
-              ctx.globalCompositeOperation = 'lighter';
-              ctx.globalAlpha = (phase === 'bang' ? 0.35 : prox * 0.45);
-              ctx.drawImage(glowSprite, s.x - br, s.y - br, br * 2, br * 2);
-              ctx.restore();
-            }
-
-            ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
-            ctx.lineWidth = s.size * (0.85 + prox * 0.65);
-            ctx.beginPath();
             ctx.moveTo(s.x - s.vx * streak, s.y - s.vy * streak);
             ctx.lineTo(s.x, s.y);
-            ctx.stroke();
           }
+          ctx.stroke();
 
-          // 3. Deep Atmospheric Volumetric Glow & Bloom
+          // 3. Cached Toned-Down Volumetric Glow + Lensed Accretion Halo
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = Math.min(1, glowScale);
+          const gHalf = glowCacheHalf * scaleRatio;
+          ctx.drawImage(bhGlowCache, cx - gHalf, cy - gHalf, gHalf * 2, gHalf * 2);
 
-          const wideBloom = ctx.createRadialGradient(cx, cy, activeShadowR * 0.8, cx, cy, activeShadowR * 5.2);
-          wideBloom.addColorStop(0, `rgba(255, 255, 255, ${0.26 * glowScale})`);
-          wideBloom.addColorStop(0.28, `rgba(235, 238, 245, ${0.11 * glowScale})`);
-          wideBloom.addColorStop(0.6, `rgba(210, 215, 225, ${0.035 * glowScale})`);
-          wideBloom.addColorStop(1, 'rgba(255, 255, 255, 0)');
-          ctx.fillStyle = wideBloom;
-          ctx.beginPath();
-          ctx.arc(cx, cy, activeShadowR * 5.2, 0, Math.PI * 2);
-          ctx.fill();
-
-          const haloGlow = ctx.createRadialGradient(cx, cy, activeShadowR * 0.9, cx, cy, activeShadowR * 2.25);
-          haloGlow.addColorStop(0, `rgba(255, 255, 255, ${0.95 * glowScale})`);
-          haloGlow.addColorStop(0.18, `rgba(255, 255, 255, ${0.58 * glowScale})`);
-          haloGlow.addColorStop(0.45, `rgba(225, 230, 240, ${0.22 * glowScale})`);
-          haloGlow.addColorStop(1, 'rgba(255, 255, 255, 0)');
-          ctx.fillStyle = haloGlow;
-          ctx.beginPath();
-          ctx.arc(cx, cy, activeShadowR * 2.25, 0, Math.PI * 2);
-          ctx.fill();
-
-          const scaleRatio = activeShadowR / shadowR;
-          const haloSpeedMult = 1 + holdProgress * 3.5;
+          const haloSpeedMult = (1 + holdProgress * 3.5) * step;
           ctx.translate(cx, cy);
           ctx.rotate(tiltAngle);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.48)';
+          ctx.globalAlpha = Math.min(1, diskAlpha);
           for (let i = 0; i < haloParticles.length; i++) {
             const hp = haloParticles[i];
             hp.angle += hp.speed * haloSpeedMult;
             const hx = Math.cos(hp.angle) * hp.r * scaleRatio;
             const hy = Math.sin(hp.angle) * hp.r * scaleRatio;
-            const doppler = 0.72 - Math.cos(hp.angle) * 0.35;
-            const a = hp.alpha * doppler * diskAlpha;
-
-            if (hp.hasBloom && a > 0.01) {
-              const br = hp.size * 5 * Math.max(0.4, scaleRatio);
-              ctx.globalAlpha = a * 0.55;
+            if (hp.hasBloom) {
+              const br = hp.size * 4 * Math.max(0.4, scaleRatio);
               ctx.drawImage(glowSprite, hx - br, hy - br, br * 2, br * 2);
-              ctx.globalAlpha = 1;
             }
-            if (a > 0.01) {
-              ctx.fillStyle = `rgba(255, 255, 255, ${a})`;
-              ctx.fillRect(hx, hy, hp.size, hp.size);
-            }
+            ctx.fillRect(hx, hy, hp.size, hp.size);
           }
           ctx.restore();
 
           // 4. Back Half of Foreground Accretion Disk
-          drawAccretionBackHalf(activeShadowR, tiltAngle, diskTiltY, diskAlpha);
+          drawAccretionBackHalf(activeShadowR, tiltAngle, diskTiltY, diskAlpha, step);
 
-          // 5. Pitch-Black Event Horizon Shadow + Blazing Photon Sphere Rim
+          // 5. Pitch-Black Event Horizon Shadow + Cached Balanced Photon Sphere Rim
           ctx.fillStyle = '#000000';
           ctx.beginPath();
           ctx.arc(cx, cy, activeShadowR, 0, Math.PI * 2);
@@ -2989,20 +3054,9 @@
 
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
-          ctx.shadowColor = 'rgba(255, 255, 255, 0.95)';
-          ctx.shadowBlur = 22 + holdProgress * 18;
-          ctx.strokeStyle = `rgba(255, 255, 255, ${Math.min(1, (0.88 + pulse * 0.12 + holdProgress * 0.25) * glowScale)})`;
-          ctx.lineWidth = 1.8;
-          ctx.beginPath();
-          ctx.arc(cx, cy, activeShadowR + 0.6, 0, Math.PI * 2);
-          ctx.stroke();
-
-          ctx.shadowBlur = 10;
-          ctx.strokeStyle = `rgba(255, 255, 255, ${0.35 * glowScale})`;
-          ctx.lineWidth = 0.9;
-          ctx.beginPath();
-          ctx.arc(cx, cy, activeShadowR * 1.14, 0, Math.PI * 2);
-          ctx.stroke();
+          ctx.globalAlpha = Math.min(1, glowScale);
+          const rHalf = rimCacheHalf * scaleRatio;
+          ctx.drawImage(bhRimCache, cx - rHalf, cy - rHalf, rHalf * 2, rHalf * 2);
           ctx.restore();
 
           // 6. Front Half of Foreground Accretion Disk
@@ -3013,9 +3067,7 @@
       requestAnimationFrame(animate);
     }
 
-    // 4. Smooth Scroll Spotlight + Scroll Reveal
-    window.addEventListener('scroll', scheduleSpotlightUpdate, { passive: true });
-
+    // 4. Scroll Reveal
     function initScrollReveals() {
       const items = document.querySelectorAll('.reveal');
       if (!('IntersectionObserver' in window)) {
@@ -3034,7 +3086,7 @@
     }
     initScrollReveals();
 
-    // 5. Multi-Image Card Media + Visitor Lightbox Viewer
+    // 5. Multi-Image Card Media + Auto Slideshow + Smooth Lightbox Viewer
     function createMediaElement(src) {
       if (!isSafeMediaUrl(src)) return document.createTextNode('');
       const lower = src.toLowerCase();
@@ -3140,50 +3192,112 @@
       });
     }
 
-    // Lightbox Viewer State
+    let hoveredMediaEl = null;
+    if (hasHoverPointer) {
+      document.addEventListener('pointerover', (e) => {
+        const m = e.target.closest('.project-media');
+        if (m) hoveredMediaEl = m;
+      }, { passive: true });
+      document.addEventListener('pointerout', (e) => {
+        const m = e.target.closest('.project-media');
+        if (m && m === hoveredMediaEl && (!e.relatedTarget || !m.contains(e.relatedTarget))) {
+          hoveredMediaEl = null;
+        }
+      }, { passive: true });
+    }
+
+    setInterval(() => {
+      if (document.hidden || document.body.classList.contains('admin-mode')) return;
+      if (lightboxModal.classList.contains('open')) return;
+
+      document.querySelectorAll('.project-card').forEach((card) => {
+        const mediaBox = card.querySelector('.project-media');
+        if (!mediaBox || mediaBox === hoveredMediaEl) return;
+        const slides = Array.from(mediaBox.querySelectorAll('.media-slide'));
+        if (slides.length <= 1) return;
+
+        const rect = mediaBox.getBoundingClientRect();
+        if (rect.bottom < 0 || rect.top > window.innerHeight) return;
+
+        const cur = Math.max(0, slides.findIndex((s) => s.classList.contains('active')));
+        setCardSlideIndex(card, cur + 1);
+      });
+    }, 4200);
+
+    // Smooth Stacked-Grid Lightbox Viewer
     const lightboxModal = document.getElementById('lightbox-modal');
     const lightboxStage = document.getElementById('lightbox-stage');
     const lightboxCounter = document.getElementById('lightbox-counter');
     const lightboxPrev = document.getElementById('lightbox-prev');
     const lightboxNext = document.getElementById('lightbox-next');
-    let lbSources = [];
+    let lbSlides = [];
     let lbIndex = 0;
+    let lbCloseTimer = null;
 
-    function renderLightbox() {
-      if (lbSources.length === 0) return;
-      lbIndex = ((lbIndex % lbSources.length) + lbSources.length) % lbSources.length;
-      lightboxStage.innerHTML = '';
-      const el = createMediaElement(lbSources[lbIndex]);
-      if (el.tagName === 'VIDEO') el.controls = true;
-      lightboxStage.appendChild(el);
-      lightboxCounter.textContent = `${lbIndex + 1} / ${lbSources.length}`;
-      const multi = lbSources.length > 1;
+    function updateLightboxActiveSlide() {
+      if (lbSlides.length === 0) return;
+      lbIndex = ((lbIndex % lbSlides.length) + lbSlides.length) % lbSlides.length;
+      lbSlides.forEach((slide, idx) => {
+        const isActive = idx === lbIndex;
+        slide.classList.toggle('active', isActive);
+        const vid = slide.querySelector('video');
+        if (vid) {
+          if (isActive) vid.play().catch(() => {});
+          else vid.pause();
+        }
+      });
+      lightboxCounter.textContent = `${lbIndex + 1} / ${lbSlides.length}`;
+      const multi = lbSlides.length > 1;
       lightboxPrev.style.display = multi ? 'inline-flex' : 'none';
       lightboxNext.style.display = multi ? 'inline-flex' : 'none';
     }
 
     function openLightboxForCard(card) {
-      const slides = Array.from(card.querySelectorAll('.media-slide'));
-      if (slides.length === 0) return;
-      lbSources = slides.map((s) => {
+      const cardSlides = Array.from(card.querySelectorAll('.media-slide'));
+      const sources = cardSlides.map((s) => {
         const m = s.querySelector('img, video');
         return m ? m.getAttribute('src') : '';
       }).filter((src) => isSafeMediaUrl(src));
-      if (lbSources.length === 0) return;
-      const activeIdx = slides.findIndex((s) => s.classList.contains('active'));
+
+      if (sources.length === 0) return;
+
+      clearTimeout(lbCloseTimer);
+      lightboxStage.innerHTML = '';
+      lbSlides = sources.map((src) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'lb-slide';
+        const el = createMediaElement(src);
+        if (el.tagName === 'VIDEO') {
+          el.controls = true;
+          el.autoplay = false;
+        }
+        wrap.appendChild(el);
+        lightboxStage.appendChild(wrap);
+        return wrap;
+      });
+
+      const activeIdx = cardSlides.findIndex((s) => s.classList.contains('active'));
       lbIndex = activeIdx >= 0 ? activeIdx : 0;
-      renderLightbox();
-      lightboxModal.classList.add('open');
+      updateLightboxActiveSlide();
+
+      requestAnimationFrame(() => {
+        lightboxModal.classList.add('open');
+      });
     }
 
     function closeLightbox() {
       lightboxModal.classList.remove('open');
-      lightboxStage.innerHTML = '';
-      lbSources = [];
+      clearTimeout(lbCloseTimer);
+      lbCloseTimer = setTimeout(() => {
+        if (!lightboxModal.classList.contains('open')) {
+          lightboxStage.innerHTML = '';
+          lbSlides = [];
+        }
+      }, 280);
     }
 
-    lightboxPrev.addEventListener('click', () => { lbIndex--; renderLightbox(); });
-    lightboxNext.addEventListener('click', () => { lbIndex++; renderLightbox(); });
+    lightboxPrev.addEventListener('click', () => { lbIndex--; updateLightboxActiveSlide(); });
+    lightboxNext.addEventListener('click', () => { lbIndex++; updateLightboxActiveSlide(); });
     document.getElementById('lightbox-close').addEventListener('click', closeLightbox);
     lightboxModal.addEventListener('click', (e) => {
       if (e.target === lightboxModal) closeLightbox();
@@ -3329,7 +3443,6 @@
       adminStatusMsg.textContent = msg;
     }
 
-    // Warn before leaving if unsaved changes exist in Admin Mode
     window.addEventListener('beforeunload', (e) => {
       if (isAdmin && hasUnsavedChanges) {
         e.preventDefault();
@@ -3337,7 +3450,6 @@
       }
     });
 
-    // Force plain-text paste & track dirty edits
     document.addEventListener('paste', (e) => {
       if (!isAdmin || isPreview) return;
       const target = e.target.closest('[data-edit]');
@@ -3355,7 +3467,6 @@
       }
     });
 
-    // Prevent accidental multi-line breaks on single-line editable titles/tags/badges/links
     document.addEventListener('keydown', (e) => {
       if (!isAdmin || isPreview) return;
       if (e.key === 'Enter') {
@@ -3708,7 +3819,6 @@
       }
     });
 
-    // Admin Login with SHA-256 verification + 5-attempt lockout
     function updateLockoutMessage() {
       const rem = Math.ceil((lockUntil - Date.now()) / 1000);
       if (rem <= 0) {
@@ -3748,7 +3858,6 @@
     document.getElementById('close-admin-modal').addEventListener('click', () => adminModal.classList.remove('open'));
     document.getElementById('cancel-admin-modal').addEventListener('click', () => adminModal.classList.remove('open'));
 
-    // Change PIN Modal
     document.getElementById('change-pin-btn').addEventListener('click', () => {
       pinCurrentInput.value = '';
       pinNewInput.value = '';
@@ -3797,7 +3906,6 @@
       markDirty('PIN updated! Export HTML to make permanent');
     });
 
-    // Media Manager Submit
     document.getElementById('media-form').addEventListener('submit', (e) => {
       e.preventDefault();
       if (!activeMediaCard) return;
@@ -3891,7 +3999,6 @@
       cloneBody.classList.add('intro-hidden');
       cloneBody.style.paddingBottom = '';
 
-      // Bake active PIN hash (if changed) into exported meta tag
       const cfg = getActivePinConfig();
       const cloneMeta = clone.querySelector('#admin-auth-meta');
       if (cloneMeta && cfg) cloneMeta.setAttribute('content', cfg);
@@ -3958,8 +4065,8 @@
         if (lightboxModal.classList.contains('open')) closeLightbox();
         else if (isPreview) togglePreviewMode(false);
       } else if (lightboxModal.classList.contains('open')) {
-        if (e.key === 'ArrowLeft') { lbIndex--; renderLightbox(); }
-        if (e.key === 'ArrowRight') { lbIndex++; renderLightbox(); }
+        if (e.key === 'ArrowLeft') { lbIndex--; updateLightboxActiveSlide(); }
+        if (e.key === 'ArrowRight') { lbIndex++; updateLightboxActiveSlide(); }
       }
     });
   </script>
